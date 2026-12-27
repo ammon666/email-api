@@ -42,8 +42,27 @@
             th,td { border-bottom:1px solid var(--line); padding:9px 8px; text-align:left; vertical-align:top; }
             th { color:var(--muted); font-size:14px; }
             .note { padding:13px 15px; border-radius:10px; background:#fff7ed; color:#74420c; }
+            .test-tabs { display:flex; flex-wrap:wrap; gap:8px; margin:16px 0; }
+            .test-tabs button,.test-field button,.test-form button { font:inherit; cursor:pointer; }
+            .test-tabs button { border:1px solid var(--line); border-radius:9px; padding:8px 13px; background:#fff; color:var(--ink); }
+            .test-tabs button[aria-selected="true"] { border-color:var(--accent); color:#8d3d00; background:#fff5ed; font-weight:700; }
+            .test-credentials,.test-panel { border:1px solid var(--line); border-radius:12px; padding:18px; margin:14px 0; }
+            .test-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:14px; }
+            .test-field { display:block; min-width:0; margin:12px 0; }
+            .test-field > span { display:block; font-weight:650; margin-bottom:6px; }
+            .test-field input,.test-field textarea,.test-field select { width:100%; min-width:0; padding:10px 11px; border:1px solid #aeb6c2; border-radius:8px; background:#fff; color:var(--ink); font:inherit; }
+            .test-field textarea { min-height:140px; font:14px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace; }
+            .test-field input:focus,.test-field textarea:focus,.test-field select:focus { outline:3px solid #f6b27e; outline-offset:1px; }
+            .secret-row { display:flex; gap:8px; align-items:stretch; }
+            .secret-row input { flex:1; }
+            .secret-row button,.test-form button { border:1px solid var(--line); border-radius:8px; padding:8px 12px; background:#fff; color:var(--ink); }
+            .test-form button[type="submit"] { border-color:#b95109; background:#d96513; color:#fff; font-weight:700; }
+            .test-form button:disabled { opacity:.5; cursor:not-allowed; }
+            .test-hint { color:var(--muted); font-size:14px; }
+            #test-result { min-height:56px; }
+            [hidden] { display:none !important; }
             footer { color:var(--muted); border-top:1px solid var(--line); padding:24px 0; font-size:14px; }
-            @media(max-width:620px){ .nav { align-items:flex-start; padding:12px 0; flex-direction:column; gap:5px; } nav { gap:12px; } .card { padding:18px; } main { padding-top:22px; } }
+            @media(max-width:620px){ .nav { align-items:flex-start; padding:12px 0; flex-direction:column; gap:5px; } nav { gap:12px; } .card { padding:18px; } main { padding-top:22px; } .test-credentials,.test-panel { padding:14px; } }
         </style>
     </head>
     <body>
@@ -53,6 +72,7 @@
                 <nav aria-label="页面导航">
                     <a href="#webhook">通用 Webhook</a>
                     <a href="#send">发送邮件</a>
+                    <a href="#test">在线测试</a>
                     <a href="#setup">配置说明</a>
                 </nav>
             </div>
@@ -110,6 +130,79 @@
                 </table>
             </section>
 
+            <section class="card" id="test">
+                <h2>在线测试</h2>
+                <p>选择接口后可以编辑示例地址和请求内容，再发送真实测试请求。成功的测试会实际发送邮件，请确认地址和正文后再操作。</p>
+                <div class="test-credentials" aria-labelledby="test-credentials-title">
+                    <h3 id="test-credentials-title">测试凭据（两项都必填）</h3>
+                    <div class="test-fields">
+                        <label class="test-field" for="test-api-key">
+                            <span>API Key</span>
+                            <input id="test-api-key" type="password" autocomplete="off" spellcheck="false" required placeholder="手动填写 API_KEY" />
+                        </label>
+                        <label class="test-field" for="test-webhook-token">
+                            <span>Webhook Token</span>
+                            <input id="test-webhook-token" type="password" autocomplete="off" spellcheck="false" required placeholder="手动填写 WEBHOOK_TOKEN" />
+                        </label>
+                    </div>
+                    <p class="test-hint">两项都需要手动填写，缺少任一项时测试按钮不可用。密钥只在本页内存中使用，不写入网址或浏览器存储。Webhook Token 会按接口格式放在请求路径中，请只对当前可信服务测试。</p>
+                </div>
+
+                <div class="test-tabs" role="tablist" aria-label="选择测试接口">
+                    <button type="button" id="test-tab-send" role="tab" aria-controls="send-test-panel" aria-selected="true">测试 /send</button>
+                    <button type="button" id="test-tab-webhook" role="tab" aria-controls="webhook-test-panel" aria-selected="false">测试 Webhook</button>
+                </div>
+
+                <form id="send-test-panel" class="test-panel test-form" role="tabpanel" aria-labelledby="test-tab-send">
+                    <h3>发送邮件测试</h3>
+                    <label class="test-field" for="send-test-url">
+                        <span>请求地址</span>
+                        <input id="send-test-url" type="url" required value="{{BASE_URL}}/send" />
+                    </label>
+                    <label class="test-field" for="send-test-recipient">
+                        <span>收件地址（默认值已遮蔽，可编辑）</span>
+                        <div class="secret-row">
+                            <input id="send-test-recipient" type="password" inputmode="email" autocomplete="off" spellcheck="false" required aria-label="收件地址" placeholder="默认收件地址已预填并遮蔽" />
+                            <button type="button" id="toggle-test-recipient" aria-pressed="false">显示</button>
+                        </div>
+                    </label>
+                    <label class="test-field" for="send-test-payload">
+                        <span>请求内容（JSON，可编辑）</span>
+                        <textarea id="send-test-payload" required spellcheck="false">{
+  "subject": "来自 Cloudflare 的邮件",
+  "text": "纯文本正文",
+  "html": "&lt;h1&gt;HTML 正文&lt;/h1&gt;"
+}</textarea>
+                    </label>
+                    <p class="test-hint">正文示例对应上方 /send 接口案例中的 subject、text 和 html 字段。收件地址单独填写，以便遮蔽默认值。</p>
+                    <button type="submit" disabled>发送测试邮件</button>
+                </form>
+
+                <form id="webhook-test-panel" class="test-panel test-form" role="tabpanel" aria-labelledby="test-tab-webhook" hidden>
+                    <h3>Webhook 测试</h3>
+                    <label class="test-field" for="webhook-test-url">
+                        <span>Webhook 地址前缀（令牌会在发送时附加）</span>
+                        <input id="webhook-test-url" type="url" required value="{{BASE_URL}}/webhook/" />
+                    </label>
+                    <label class="test-field" for="webhook-test-content-type">
+                        <span>测试案例格式</span>
+                        <select id="webhook-test-content-type">
+                            <option value="application/json">JSON 示例</option>
+                            <option value="text/plain; charset=utf-8">纯文本示例</option>
+                        </select>
+                    </label>
+                    <label class="test-field" for="webhook-test-body">
+                        <span>发送内容（可编辑）</span>
+                        <textarea id="webhook-test-body" required spellcheck="false">{"event":"验证码通知","code":"123456","source":"my-service"}</textarea>
+                    </label>
+                    <p class="test-hint">收件人由 Worker 的 <code>WEBHOOK_TO</code> 配置决定。Webhook Token 会放在请求地址路径中，浏览器网络记录和服务端日志可能记录该地址；不要把令牌用于不可信地址。</p>
+                    <button type="submit" disabled>发送 Webhook 测试</button>
+                </form>
+                <div id="test-status" class="note" role="status" aria-live="polite">请先填写 API Key 和 Webhook Token，两项都填后才能开始测试。</div>
+                <h3>测试响应</h3>
+                <pre id="test-result" aria-live="polite">尚未发送请求。</pre>
+            </section>
+
             <section class="card" id="health">
                 <h2><span class="method">GET</span>健康检查</h2>
                 <p>访问 <code>{{BASE_URL}}/health</code>，正常时返回：</p>
@@ -139,6 +232,162 @@
                 });
                 block.insertAdjacentElement("afterend", button);
             });
+
+            (() => {
+                const apiKeyInput = document.getElementById("test-api-key");
+                const webhookTokenInput = document.getElementById("test-webhook-token");
+                const sendPanel = document.getElementById("send-test-panel");
+                const webhookPanel = document.getElementById("webhook-test-panel");
+                const sendButton = sendPanel.querySelector('button[type="submit"]');
+                const webhookButton = webhookPanel.querySelector('button[type="submit"]');
+                const status = document.getElementById("test-status");
+                const result = document.getElementById("test-result");
+                const recipientInput = document.getElementById("send-test-recipient");
+                const recipientToggle = document.getElementById("toggle-test-recipient");
+                const webhookType = document.getElementById("webhook-test-content-type");
+                const webhookBody = document.getElementById("webhook-test-body");
+                const webhookExamples = {
+                    "application/json": '{"event":"验证码通知","code":"123456","source":"my-service"}',
+                    "text/plain; charset=utf-8": "服务已完成处理。任务编号：A-1024",
+                };
+
+                // Split the default into pieces so it is not written as a complete visible string in this page's source.
+                recipientInput.value = ["yamengyuan", "@", "qq", ".", "com"].join("");
+
+                function credentialsReady() {
+                    return apiKeyInput.value.trim().length > 0 && webhookTokenInput.value.trim().length > 0;
+                }
+
+                function updateReadyState() {
+                    const ready = credentialsReady();
+                    sendButton.disabled = !ready;
+                    webhookButton.disabled = !ready;
+                    if (!ready) status.textContent = "请先填写 API Key 和 Webhook Token，两项都填后才能开始测试。";
+                    else status.textContent = "凭据已填写。请选择接口并核对地址与内容，发送后会产生真实邮件。";
+                }
+
+                document.getElementById("test-tab-send").addEventListener("click", () => {
+                    sendPanel.hidden = false;
+                    webhookPanel.hidden = true;
+                    document.getElementById("test-tab-send").setAttribute("aria-selected", "true");
+                    document.getElementById("test-tab-webhook").setAttribute("aria-selected", "false");
+                });
+                document.getElementById("test-tab-webhook").addEventListener("click", () => {
+                    sendPanel.hidden = true;
+                    webhookPanel.hidden = false;
+                    document.getElementById("test-tab-send").setAttribute("aria-selected", "false");
+                    document.getElementById("test-tab-webhook").setAttribute("aria-selected", "true");
+                });
+                apiKeyInput.addEventListener("input", updateReadyState);
+                webhookTokenInput.addEventListener("input", updateReadyState);
+                recipientToggle.addEventListener("click", () => {
+                    const reveal = recipientInput.type === "password";
+                    recipientInput.type = reveal ? "text" : "password";
+                    recipientToggle.textContent = reveal ? "隐藏" : "显示";
+                    recipientToggle.setAttribute("aria-pressed", String(reveal));
+                });
+                webhookType.addEventListener("change", () => {
+                    webhookBody.value = webhookExamples[webhookType.value] || "";
+                });
+
+                function checkedUrl(value, label) {
+                    let url;
+                    try {
+                        url = new URL(value.trim(), window.location.href);
+                    } catch {
+                        throw new Error(label + "格式无效。");
+                    }
+                    if (url.origin !== window.location.origin || url.username || url.password || url.search || url.hash) {
+                        throw new Error(label + "只能使用当前页面同源地址，且不能包含查询参数或片段。");
+                    }
+                    return url;
+                }
+
+                async function showResponse(response) {
+                    const raw = await response.text();
+                    let body = raw || "（响应正文为空）";
+                    try {
+                        body = JSON.stringify(JSON.parse(raw), null, 2);
+                    } catch {
+                        // 保留非 JSON 错误文本。
+                    }
+                    result.textContent = "HTTP " + response.status + " " + response.statusText + "\n\n" + body;
+                    status.textContent = response.ok ? "请求已完成，请核对返回结果。" : "请求未成功，请查看服务端返回的错误信息。";
+                }
+
+                async function sendRequest(form, button, makeRequest) {
+                    form.addEventListener("submit", async (event) => {
+                        event.preventDefault();
+                        if (!credentialsReady()) {
+                            updateReadyState();
+                            return;
+                        }
+                        button.disabled = true;
+                        result.textContent = "正在发送请求…";
+                        status.textContent = "正在请求当前服务。";
+                        try {
+                            const request = makeRequest();
+                            const response = await fetch(request.url, {
+                                method: "POST",
+                                headers: request.headers,
+                                body: request.body,
+                                cache: "no-store",
+                                redirect: "error",
+                                credentials: "omit",
+                            });
+                            await showResponse(response);
+                        } catch (error) {
+                            result.textContent = "请求未完成。请检查地址、网络连接及浏览器同源限制后重试。";
+                            status.textContent = error instanceof TypeError
+                                ? "网络或浏览器安全策略阻止了请求。"
+                                : error.message;
+                        } finally {
+                            button.disabled = !credentialsReady();
+                        }
+                    });
+                }
+
+                sendRequest(sendPanel, sendButton, () => {
+                    const url = checkedUrl(document.getElementById("send-test-url").value, "发送地址");
+                    if (url.pathname !== "/send") throw new Error("发送地址路径必须是 /send。");
+                    const recipient = recipientInput.value.trim();
+                    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) throw new Error("请填写有效的收件地址。");
+                    let payload;
+                    try {
+                        payload = JSON.parse(document.getElementById("send-test-payload").value);
+                    } catch {
+                        throw new Error("邮件请求内容必须是有效的 JSON。");
+                    }
+                    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+                        throw new Error("邮件请求内容必须是 JSON 对象。");
+                    }
+                    payload.to = recipient;
+                    return {
+                        url: url.href,
+                        headers: {
+                            "Authorization": "Bearer " + apiKeyInput.value.trim(),
+                            "Content-Type": "application/json",
+                        },
+                        body: JSON.stringify(payload),
+                    };
+                });
+
+                sendRequest(webhookPanel, webhookButton, () => {
+                    const base = checkedUrl(document.getElementById("webhook-test-url").value, "Webhook 地址");
+                    if (!/^\/webhook\/?$/.test(base.pathname)) {
+                        throw new Error("Webhook 地址路径必须是 /webhook/。");
+                    }
+                    const token = webhookTokenInput.value.trim();
+                    const url = new URL(base.origin + "/webhook/" + encodeURIComponent(token));
+                    return {
+                        url: url.href,
+                        headers: { "Content-Type": webhookType.value },
+                        body: webhookBody.value,
+                    };
+                });
+
+                updateReadyState();
+            })();
         </script>
     </body>
 </html>
