@@ -78,7 +78,7 @@ try {
   assert.equal(sendNoAuth.status, 401);
   const sendQueryOnly = await request(`/send?key=${apiKey}`, { method: "POST" });
   assert.equal(sendQueryOnly.status, 401);
-  const sendWrong = await request("/send", { method: "POST', 'headers: { Authorization: "Bearer wrong" } });
+  const sendWrong = await request("/send", { method: "POST", headers: { Authorization: "Bearer wrong" } });
   assert.equal(sendWrong.status, 401);
   const sendAccepted = await request("/send", {
     method: "POST",
