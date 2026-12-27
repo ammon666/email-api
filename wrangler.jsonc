@@ -4,6 +4,9 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-07-03",
 
+  // Keep values managed in the Cloudflare dashboard when deploying code updates.
+  "keep_vars": true,
+
   // Served on <name>.<subdomain>.workers.dev. To use a custom domain, attach it in the
   // dashboard (Worker → Settings → Domains & Routes) or add a "routes" entry here:
   //   "routes": [{ "pattern": "email.example.com", "custom_domain": true }]

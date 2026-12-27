@@ -63,7 +63,11 @@ yarn dev
 openssl rand -hex 32
 ```
 
-Cloudflare 一键部署页面会将 `wrangler.jsonc` 的 `vars` 项作为普通变量供你配置，将 `.dev.vars.example` 中的密钥作为 Secret 供你填写。部署后也可在 Worker 的 **Settings → Variables and Secrets** 中管理：`FROM_EMAIL`、`FROM_NAME`、`FORWARD_TO`、`WEBHOOK_TO` 放在 Variables；只有 `API_KEY`、`WEBHOOK_TOKEN` 放在 Secrets。发件邮箱必须来自已启用 Cloudflare Email Service 的域名。
+Cloudflare 一键部署（Wrangler）时，会把 `wrangler.jsonc` 的 `vars` 普通变量和 `.dev.vars.example` 中的 Secret 展示为配置项，首次部署时填写的值会带入 Worker。部署后可在 Worker 的 **Settings → Variables and Secrets** 管理：`FROM_EMAIL`、`FROM_NAME`、`FORWARD_TO`、`WEBHOOK_TO` 放在 Variables；只有 `API_KEY`、`WEBHOOK_TOKEN` 放在 Secrets。发件邮箱必须来自已启用 Cloudflare Email Service 的域名。
+
+后续代码部署以 Cloudflare 中保存的值为准：`wrangler.jsonc` 已启用 `keep_vars: true`，Wrangler 部署会保留 Dashboard 中配置的普通变量；Worker Secrets 也不会因普通部署而删除（除非显式执行删除操作）。因此，已有环境不要为了更新值去改仓库里的示例值，应在 Dashboard 修改真实值。
+
+如果后续代码新增了必需的普通变量，请在 `wrangler.jsonc` 的 `vars` 声明它，并为已有 Worker 在 Dashboard 添加并设置该变量；如果新增必需 Secret，除了更新 `.dev.vars.example` 和 `secrets.required`，还要在已有 Worker 的 Dashboard 添加 Secret。`secrets.required` 只检查 Secret 是否已存在，不会自动创建；缺少时部署会报错，不会用空值覆盖旧配置。
 
 ## 通用 Webhook 邮件转发
 
