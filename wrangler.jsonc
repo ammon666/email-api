@@ -20,6 +20,14 @@
   },
   "upload_source_maps": true,
 
+  // Plain Worker variables. The Deploy to Cloudflare flow exposes these for configuration.
+  "vars": {
+    "FROM_EMAIL": "noreply@example.com",
+    "FROM_NAME": "示例应用",
+    "WEBHOOK_TO": "",
+    "FORWARD_TO": ""
+  },
+
   // Sends from FROM_EMAIL, which must be on a domain onboarded to Email Service.
   // Optionally lock the binding down with "allowed_sender_addresses": ["noreply@example.com"].
   "send_email": [
@@ -29,9 +37,8 @@
     }
   ],
 
-  // Set with `wrangler secret put <NAME>` (production) or .dev.vars (local).
-  // FORWARD_TO is optional and only needed for inbound forwarding.
+  // Only credentials belong in Secrets. Set locally in .dev.vars.
   "secrets": {
-    "required": ["API_KEY", "FROM_EMAIL", "FROM_NAME"]
+    "required": ["API_KEY", "WEBHOOK_TOKEN"]
   }
 }
