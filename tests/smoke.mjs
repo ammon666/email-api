@@ -32,6 +32,8 @@ const worker = spawn(process.execPath, [
 let logs = "";
 worker.stdout.on("data", (chunk) => { logs += chunk.toString(); });
 worker.stderr.on("data", (chunk) => { logs += chunk.toString(); });
+let noKeyWorker;
+let noKeyLogs = "";
 
 async function request(path, init) {
   return fetch(`${base}${path}`, init);
@@ -57,22 +59,46 @@ try {
   assert.deepEqual(await health.json(), { success: true, status: "ok" });
   console.log("✓ / and /health return identical health responses");
 
-  const docs = await request("/apikey");
-  const html = await docs.text();
-  assert.equal(docs.status, 200);
-  assert.ok((docs.headers.get("content-type") ?? "").includes("text/html"));
-  assert.equal(docs.headers.get("cache-control"), "no-store");
-  assert.equal(docs.headers.get("referrer-policy"), "no-referrer");
+  const publicDocsPath = await request("/apikey");
+  assert.equal(publicDocsPath.status, 404, "/apikey must not expose the docs page");
+  const pathKeyDocs = await request(`/${apiKey}`);
+  const html = await pathKeyDocs.text();
+  assert.equal(pathKeyDocs.status, 200);
+  assert.ok((pathKeyDocs.headers.get("content-type") ?? "").includes("text/html"));
+  assert.equal(pathKeyDocs.headers.get("cache-control"), "no-store");
+  assert.equal(pathKeyDocs.headers.get("referrer-policy"), "no-referrer");
   assert.ok(html.includes("decodeURIComponent(pageUrl.pathname.slice(1))"));
+  assert.ok(html.includes("pageUrl.pathname = \"/\""));
   assert.ok(html.includes("history.replaceState"));
   assert.ok(html.includes('"Authorization":"Bearer " + apiKeyInput.value.trim()'));
-  const pathKeyDocs = await request(`/${apiKey}`);
-  assert.equal(pathKeyDocs.status, 200);
-  assert.ok((await pathKeyDocs.text()).includes("https://域名/"));
   assert.equal((await request("/wrong-key")).status, 404);
-  assert.equal((await request("/key/extra")).status, 404);
   assert.equal((await request("/apike")).status, 404);
-  console.log("✓ /apikey is manual-entry docs; /<API_KEY> opens docs for path-prefill and cleans the address in-page");
+  assert.equal((await request("/key/extra")).status, 404);
+  console.log("✓ only the exact API_KEY path opens docs; /apikey and other paths return 404");
+
+  const noKeyPort = await getFreePort();
+  const noKeyBase = `http://127.0.0.1:${noKeyPort}`;
+  noKeyWorker = spawn(process.execPath, [
+    wranglerCli, "dev", "--local", "--ip", "127.0.0.1", "--port", String(noKeyPort),
+    "--var", "FROM_EMAIL:sender@example.com",
+    "--var", "FROM_NAME:Smoke Test",
+    "--log-level", "error",
+  ], { cwd: rootDir, stdio: ["ignore", "pipe", "pipe"] });
+  noKeyWorker.stdout.on("data", (chunk) => { noKeyLogs += chunk.toString(); });
+  noKeyWorker.stderr.on("data", (chunk) => { noKeyLogs += chunk.toString(); });
+  let noKeyReady = false;
+  for (let i = 0; i < 80; i++) {
+    if (noKeyWorker.exitCode !== null) throw new Error(`wrangler dev without API_KEY exited early:\n${noKeyLogs}`);
+    try {
+      const response = await fetch(`${noKeyBase}/health`);
+      if (response.ok) { noKeyReady = true; break; }
+    } catch { /* Wait for the local Worker to start. */ }
+    await delay(250);
+  }
+  assert.ok(noKeyReady, `wrangler dev without API_KEY did not become ready:\n${noKeyLogs}`);
+  assert.equal((await fetch(`${noKeyBase}/${apiKey}`)).status, 404);
+  assert.equal((await fetch(`${noKeyBase}/apikey`)).status, 404);
+  console.log("✓ a missing API_KEY fails closed for the docs path");
 
   const sendNoAuth = await request("/send", { method: "POST" });
   assert.equal(sendNoAuth.status, 401);
@@ -102,8 +128,9 @@ try {
   process.exitCode = 1;
 } finally {
   worker.kill("SIGTERM");
-  await Promise.race([
-    new Promise((resolvePromise) => worker.once("exit", resolvePromise)),
+  noKeyWorker?.kill("SIGTERM");
+  await Promise.all([worker, noKeyWorker].filter(Boolean).map((child) => Promise.race([
+    new Promise((resolvePromise) => child.once("exit", resolvePromise)),
     delay(5000),
-  ]);
+  ])));
 }

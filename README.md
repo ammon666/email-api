@@ -1,13 +1,12 @@
 # Cloudflare 邮件 API
 
-一个运行在 Cloudflare Workers 上的邮件 API，可通过 Cloudflare Email Service 发送邮件，也可将 Email Routing 收到的邮件转发。根路径 `/` 与 `/health` 均返回健康状态；`/apikey` 提供中文接口说明和在线测试。
+一个运行在 Cloudflare Workers 上的邮件 API，可通过 Cloudflare Email Service 发送邮件，也可将 Email Routing 收到的邮件转发。根路径 `/` 与 `/health` 均返回健康状态；只有通过 `/<实际 API_KEY>` 路径验证后才能进入中文接口说明和在线测试页。
 
 ## 接口
 
 | 方法 | 路径 | 鉴权 | 用途 |
 | --- | --- | --- | --- |
 | `GET` | `/` | 无 | 健康检查（与 `/health` 相同） |
-| `GET` | `/apikey` | 无 | 查看中文接口说明与在线测试 |
 | `GET` | `/health` | 无 | 检查服务状态 |
 | `POST` | `/send` | `Bearer API_KEY` | 发送文本和/或 HTML 邮件 |
 | `POST` | `/webhook` | `Bearer API_KEY` | 将任意文本或 JSON 请求正文转发到邮箱 |
@@ -26,7 +25,7 @@ src/
 ├── auth.ts              # Bearer API Key 校验
 ├── validation.ts        # 邮件请求校验
 ├── http.ts              # JSON、HTML、CORS 响应工具
-├── docs.html            # /apikey 中文接口说明
+├── docs.html            # API_KEY 路径保护的中文接口说明
 └── env.d.ts             # Dashboard 管理变量的 TypeScript 声明
 public/                  # Cloudflare Workers Assets 静态资源
 wrangler.jsonc           # Worker、邮件绑定和静态资源配置
@@ -53,7 +52,7 @@ yarn dev
 
 | 名称 | 类型 | 用途/必需性 | 说明 |
 | --- | --- | --- | --- |
-| `API_KEY` | Secret | `/send`、`/webhook` 和部署必需 | 共用的 Bearer Key；`secrets.required` 要求部署前已添加 |
+| `API_KEY` | Secret | 说明页路径入口、`/send`、`/webhook` 和部署必需 | 共用密钥；API 请求使用 Bearer 鉴权，`secrets.required` 要求部署前已添加 |
 | `FROM_EMAIL` | 普通变量 | `/send` 和 Webhook 发送邮件必需 | 发件地址，必须符合 Email Service 的允许设置；未设置时请求报配置错误 |
 | `FROM_NAME` | 普通变量 | `/send` 和 Webhook 发送邮件必需 | 发件人显示名称；未设置时请求报配置错误 |
 | `FORWARD_TO` | 普通变量 | 入站邮件转发可选 | Email Routing 的已验证转发地址；未设置时入站邮件会被拒收 |
@@ -97,18 +96,18 @@ Webhook 与 `/send` 共用 `API_KEY`，通过 `Authorization: Bearer <API_KEY>` 
 JSON 示例：
 
 ```bash
-curl -X POST 'https://<你的 Worker 域名>/webhook' \
-  -H 'Authorization: Bearer <API_KEY>' \
-  -H 'Content-Type: application/json' \
+curl -X POST 'https://<你的 Worker 域名>/webhook' \\
+  -H 'Authorization: Bearer <API_KEY>' \\
+  -H 'Content-Type: application/json' \\
   -d '{"event":"验证码通知","code":"123456","source":"my-service"}'
 ```
 
 普通文本示例：
 
 ```bash
-curl -X POST 'https://<你的 Worker 域名>/webhook' \
-  -H 'Authorization: Bearer <API_KEY>' \
-  -H 'Content-Type: text/plain; charset=utf-8' \
+curl -X POST 'https://<你的 Worker 域名>/webhook' \\
+  -H 'Authorization: Bearer <API_KEY>' \\
+  -H 'Content-Type: text/plain; charset=utf-8' \\
   --data-binary '服务已完成处理。任务编号：A-1024'
 ```
 
@@ -138,7 +137,7 @@ curl -X POST 'https://<你的 Worker 域名>/webhook' \
 
 ## 在线测试与密钥安全
 
-直接访问 `https://<你的 Worker 域名>/<API_KEY>` 可打开说明页并预填在线测试框；也可访问 `/apikey` 后手动填写 Key。路径中的 Key 必须是单个 URL 路径段（例如由 `openssl rand -hex 32` 生成的十六进制字符串）。页面读取后会把地址栏改回 `/apikey`，并设置禁止发送 Referrer；但原始请求路径仍可能保存在浏览器历史、Cloudflare/代理/服务器日志或链接记录中。仅建议在自己的环境临时使用，不要把含 Key 的链接分享给他人。测试器只向当前服务同源发送请求，Key 放在 `Authorization` 请求头中；该路径只用于预填页面，不代替 `/send` 和 `/webhook` 的 Bearer 鉴权。
+只有直接访问 `https://<你的 Worker 域名>/<实际 API_KEY>` 才能打开说明页，路径中的 Key 必须与 Cloudflare Secret 完全一致且为单个 URL 路径段；`/apikey` 不是公开入口，直接访问会返回 404。页面读取 Key 后会把地址栏改回 `/`，并设置禁止发送 Referrer；但原始请求路径仍可能保存在浏览器历史、Cloudflare/代理/服务器日志或链接记录中。仅建议在自己的环境临时使用，不要把含 Key 的链接分享给他人。测试器只向当前服务同源发送请求，Key 放在 `Authorization` 请求头中；该路径只用于验证并预填页面，不代替 `/send` 和 `/webhook` 的 Bearer 鉴权。
 
 ## 检查与部署
 

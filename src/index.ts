@@ -21,11 +21,6 @@ export default {
                     ? json({ success: true, status: "ok" })
                     : methodNotAllowed("GET");
 
-            case "/apikey":
-                return method === "GET" || method === "HEAD"
-                    ? html(documentation.replaceAll("{{BASE_URL}}", origin))
-                    : methodNotAllowed("GET, HEAD");
-
             case "/send":
                 return method === "POST"
                     ? handleSend(request, env)
