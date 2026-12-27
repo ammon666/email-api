@@ -90,8 +90,8 @@ export async function handleWebhook(
     env: Env,
     providedToken: string,
 ): Promise<Response> {
-    if (!env.WEBHOOK_TOKEN || !env.FROM_EMAIL) {
-        return error("Webhook 尚未配置发送邮箱或授权令牌", 503);
+    if (!env.WEBHOOK_TOKEN || !env.FROM_EMAIL || !env.FROM_NAME) {
+        return error("Webhook 尚未配置发件地址、发件人名称或授权令牌", 503);
     }
 
     if (!providedToken || !constantTimeEqual(providedToken, env.WEBHOOK_TOKEN)) {

@@ -18,8 +18,8 @@ const REJECTED_ERRORS = new Set([
 ]);
 
 export async function handleSend(request: Request, env: Env): Promise<Response> {
-    if (!env.API_KEY || !env.FROM_EMAIL) {
-        console.error("Worker is missing API_KEY or FROM_EMAIL");
+    if (!env.API_KEY || !env.FROM_EMAIL || !env.FROM_NAME) {
+        console.error("Worker is missing API_KEY, FROM_EMAIL, or FROM_NAME");
         return error("服务尚未完成配置", 500);
     }
 

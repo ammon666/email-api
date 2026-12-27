@@ -14,13 +14,6 @@
     "typescript": "^5.8.3",
     "wrangler": "^4.0.0"
   },
-  "cloudflare": {
-    "bindings": {
-      "WEBHOOK_TO": {
-        "description": "必填：Webhook 邮件通知的收件邮箱。首次部署时请填写；缺失或空白时 Webhook 请求会返回 503 配置错误。"
-      }
-    }
-  },
   "description": "Authenticated HTTP API for sending email with Cloudflare Workers and Email Service",
   "engines": {
     "node": ">=20"

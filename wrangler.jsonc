@@ -4,7 +4,8 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-07-03",
 
-  // Keep values managed in the Cloudflare dashboard when deploying code updates.
+  // Runtime variables are managed manually in Cloudflare Dashboard. Do not add "vars" here:
+  // keep_vars preserves Dashboard values, while declared vars can overwrite or recreate them.
   "keep_vars": true,
 
   // Served on <name>.<subdomain>.workers.dev. To use a custom domain, attach it in the
@@ -23,16 +24,6 @@
   },
   "upload_source_maps": true,
 
-  // Plain Worker variables. The Deploy to Cloudflare flow exposes these for configuration.
-  "vars": {
-    // Send and inbound-forwarding settings
-    "FROM_EMAIL": "noreply@example.com",
-    "FROM_NAME": "示例应用",
-    "FORWARD_TO": "",
-    // Required Webhook recipient. Keep blank in the template, and set the actual address in Cloudflare.
-    "WEBHOOK_TO": ""
-  },
-
   // Sends from FROM_EMAIL, which must be on a domain onboarded to Email Service.
   // Optionally lock the binding down with "allowed_sender_addresses": ["noreply@example.com"].
   "send_email": [
@@ -42,7 +33,7 @@
     }
   ],
 
-  // Only credentials belong in Secrets. Set locally in .dev.vars.
+  // Credentials are manually added as Secrets in Cloudflare Dashboard; local values go in .dev.vars.
   "secrets": {
     "required": ["API_KEY", "WEBHOOK_TOKEN"]
   }
