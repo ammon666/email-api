@@ -96,18 +96,18 @@ Webhook 与 `/send` 共用 `API_KEY`，通过 `Authorization: Bearer <API_KEY>` 
 JSON 示例：
 
 ```bash
-curl -X POST 'https://<你的 Worker 域名>/webhook' \\
-  -H 'Authorization: Bearer <API_KEY>' \\
-  -H 'Content-Type: application/json' \\
+curl -X POST 'https://<你的 Worker 域名>/webhook' \
+  -H 'Authorization: Bearer <API_KEY>' \
+  -H 'Content-Type: application/json' \
   -d '{"event":"验证码通知","code":"123456","source":"my-service"}'
 ```
 
 普通文本示例：
 
 ```bash
-curl -X POST 'https://<你的 Worker 域名>/webhook' \\
-  -H 'Authorization: Bearer <API_KEY>' \\
-  -H 'Content-Type: text/plain; charset=utf-8' \\
+curl -X POST 'https://<你的 Worker 域名>/webhook' \
+  -H 'Authorization: Bearer <API_KEY>' \
+  -H 'Content-Type: text/plain; charset=utf-8' \
   --data-binary '服务已完成处理。任务编号：A-1024'
 ```
 
