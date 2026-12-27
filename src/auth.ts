@@ -1,25 +1,35 @@
-const encoder = new TextEncoder();
+function constantTimeEqual(a: string, b: string): boolean {
+  const encoder = new TextEncoder();
+  const aBuf = encoder.encode(a);
+  const bBuf = encoder.encode(b);
 
-/**
- * Checks the `Authorization: Bearer <key>` header in constant time.
- * Both values are hashed first so their lengths always match, which
- * `timingSafeEqual` requires.
- */
-export async function isAuthorized(
-    request: Request,
-    apiKey: string,
-): Promise<boolean> {
-    const header = request.headers.get("Authorization") ?? "";
-    const token = header.startsWith("Bearer ") ? header.slice(7) : "";
+  if (aBuf.byteLength !== bBuf.byteLength) {
+    return false;
+  }
 
-    if (!token) {
-        return false;
+  let diff = 0;
+  for (let i = 0; i < aBuf.byteLength; i++) {
+    diff |= aBuf[i] ^ bBuf[i];
+  }
+  return diff === 0;
+}
+
+export function isAuthorized(request: Request, apiKey: string): boolean {
+  // 1. 优先检查原有的 Authorization: Bearer <token> 请求头
+  const authHeader = request.headers.get("Authorization");
+  if (authHeader && authHeader.startsWith("Bearer ")) {
+    const headerToken = authHeader.slice(7).trim();
+    if (headerToken && constantTimeEqual(headerToken, apiKey)) {
+      return true;
     }
+  }
 
-    const [given, expected] = await Promise.all([
-        crypto.subtle.digest("SHA-256", encoder.encode(token)),
-        crypto.subtle.digest("SHA-256", encoder.encode(apiKey)),
-    ]);
+  // 2. 兼容检查 URL 查询参数 (?token=<token> 或 ?key=<token>)
+  const url = new URL(request.url);
+  const queryToken = url.searchParams.get("token") || url.searchParams.get("key");
+  if (queryToken && constantTimeEqual(queryToken.trim(), apiKey)) {
+    return true;
+  }
 
-    return crypto.subtle.timingSafeEqual(given, expected);
+  return false;
 }
