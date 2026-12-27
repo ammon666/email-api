@@ -111,6 +111,8 @@ curl -X POST 'https://<你的 Worker 域名>/webhook/<WEBHOOK_TOKEN>' \
 
 `to` 和 `subject` 必填；`text`、`html` 至少填写一项；`replyTo` 可选。每种正文最长 1,000,000 个字符。发件地址固定由服务器端 `FROM_EMAIL` 配置，客户端不能传入 `from`。
 
+如果返回 `E_RECIPIENT_PLAN_RESTRICTED`，表示当前 Cloudflare Workers Free 计划只能发送到已验证的目标邮箱，不是 API 请求格式错误。到 Cloudflare 控制台 **Compute → Email Service → Email Routing → Destination Addresses** 添加并验证收件地址后重试；或者升级到 Workers Paid 计划，允许发送到任意收件人（受计划额度与服务限制约束）。代码不能绕过该账户计划限制。
+
 ## 入站邮件转发
 
 在域名的 Email Routing 中添加转发规则，将入站邮件交给此 Worker。配置已验证的 `FORWARD_TO` 后，Worker 会将邮件转发到该地址，并添加 `X-Original-Recipient` 标头。`noreply@…` 地址不会接受入站邮件；未设置 `FORWARD_TO` 时，邮件会被拒收。

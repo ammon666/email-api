@@ -62,6 +62,14 @@ export async function handleSend(request: Request, env: Env): Promise<Response> 
             return error("邮件发送频率或每日额度已达上限", 429);
         }
 
+        if (code === "E_RECIPIENT_PLAN_RESTRICTED") {
+            return error(
+                "当前 Cloudflare Workers Free 计划只能发送到已验证的目标邮箱。请在 Email Service 中验证收件地址，或升级到 Workers Paid 计划后再发送",
+                403,
+                { code },
+            );
+        }
+
         if (code && REJECTED_ERRORS.has(code)) {
             return error("邮件服务拒绝了该邮件，请检查发件人、收件人或域名配置", 400, { code });
         }
