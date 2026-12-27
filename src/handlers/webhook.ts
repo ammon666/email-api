@@ -1,4 +1,5 @@
 import { constantTimeEqual } from "../auth";
+import { sendConfiguredEmail } from "../email";
 import { error, json } from "../http";
 
 const MAX_BODY_BYTES = 32 * 1024;
@@ -133,8 +134,7 @@ export async function handleWebhook(
     const recipient = env.WEBHOOK_TO?.trim() || DEFAULT_WEBHOOK_TO;
 
     try {
-        const sent = await env.EMAIL.send({
-            from: { email: env.FROM_EMAIL, name: env.FROM_NAME },
+        const sent = await sendConfiguredEmail(env, {
             to: recipient,
             subject: "Webhook 通知",
             text: emailText,

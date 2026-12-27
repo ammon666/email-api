@@ -1,4 +1,5 @@
 import { isAuthorized } from "../auth";
+import { sendConfiguredEmail } from "../email";
 import { error, json } from "../http";
 import { validateSendEmail } from "../validation";
 
@@ -45,10 +46,7 @@ export async function handleSend(request: Request, env: Env): Promise<Response> 
     }
 
     try {
-        const sent = await env.EMAIL.send({
-            from: { email: env.FROM_EMAIL, name: env.FROM_NAME },
-            ...result.value,
-        });
+        const sent = await sendConfiguredEmail(env, result.value);
 
         return json({
             success: true,
