@@ -132,9 +132,9 @@
 
             <section class="card" id="test">
                 <h2>在线测试</h2>
-                <p>选择接口后可以编辑示例地址和请求内容，再发送真实测试请求。成功的测试会实际发送邮件，请确认地址和正文后再操作。</p>
+                <p>选择接口后填写对应密钥、编辑示例地址和请求内容，再发送真实测试请求。成功的测试会实际发送邮件，请确认地址和正文后再操作。</p>
                 <div class="test-credentials" aria-labelledby="test-credentials-title">
-                    <h3 id="test-credentials-title">测试凭据（两项都必填）</h3>
+                    <h3 id="test-credentials-title">测试凭据（按所选接口填写）</h3>
                     <div class="test-fields">
                         <label class="test-field" for="test-api-key">
                             <span>API Key</span>
@@ -145,7 +145,7 @@
                             <input id="test-webhook-token" type="password" autocomplete="off" spellcheck="false" required placeholder="手动填写 WEBHOOK_TOKEN" />
                         </label>
                     </div>
-                    <p class="test-hint">两项都需要手动填写，缺少任一项时测试按钮不可用。密钥只在本页内存中使用，不写入网址或浏览器存储。Webhook Token 会按接口格式放在请求路径中，请只对当前可信服务测试。</p>
+                    <p class="test-hint">测试 /send 只需填写 API Key；测试 Webhook 只需填写 Webhook Token。密钥只在本页内存中使用，不写入网址或浏览器存储。Webhook Token 会按接口格式放在请求路径中，请只对当前可信服务测试。</p>
                 </div>
 
                 <div class="test-tabs" role="tablist" aria-label="选择测试接口">
@@ -198,7 +198,7 @@
                     <p class="test-hint">收件人由 Worker 的 <code>WEBHOOK_TO</code> 配置决定。Webhook Token 会放在请求地址路径中，浏览器网络记录和服务端日志可能记录该地址；不要把令牌用于不可信地址。</p>
                     <button type="submit" disabled>发送 Webhook 测试</button>
                 </form>
-                <div id="test-status" class="note" role="status" aria-live="polite">请先填写 API Key 和 Webhook Token，两项都填后才能开始测试。</div>
+                <div id="test-status" class="note" role="status" aria-live="polite">请按所选接口填写对应密钥后再测试。</div>
                 <h3>测试响应</h3>
                 <pre id="test-result" aria-live="polite">尚未发送请求。</pre>
             </section>
@@ -254,16 +254,27 @@
                 // Split the default into pieces so it is not written as a complete visible string in this page's source.
                 recipientInput.value = ["yamengyuan", "@", "qq", ".", "com"].join("");
 
-                function credentialsReady() {
-                    return apiKeyInput.value.trim().length > 0 && webhookTokenInput.value.trim().length > 0;
+                function credentialsReady(form) {
+                    return form === sendPanel
+                        ? apiKeyInput.value.trim().length > 0
+                        : webhookTokenInput.value.trim().length > 0;
                 }
 
                 function updateReadyState() {
-                    const ready = credentialsReady();
-                    sendButton.disabled = !ready;
-                    webhookButton.disabled = !ready;
-                    if (!ready) status.textContent = "请先填写 API Key 和 Webhook Token，两项都填后才能开始测试。";
-                    else status.textContent = "凭据已填写。请选择接口并核对地址与内容，发送后会产生真实邮件。";
+                    const sendReady = credentialsReady(sendPanel);
+                    const webhookReady = credentialsReady(webhookPanel);
+                    sendButton.disabled = !sendReady;
+                    webhookButton.disabled = !webhookReady;
+                    const sendSelected = document.getElementById("test-tab-send").getAttribute("aria-selected") === "true";
+                    if (sendSelected) {
+                        status.textContent = sendReady
+                            ? "API Key 已填写。请核对地址与内容，发送后会产生真实邮件。"
+                            : "请先填写 API Key，再测试 /send。";
+                    } else {
+                        status.textContent = webhookReady
+                            ? "Webhook Token 已填写。请核对地址与内容，发送后会产生真实邮件。"
+                            : "请先填写 Webhook Token，再测试 Webhook。";
+                    }
                 }
 
                 document.getElementById("test-tab-send").addEventListener("click", () => {
@@ -271,12 +282,14 @@
                     webhookPanel.hidden = true;
                     document.getElementById("test-tab-send").setAttribute("aria-selected", "true");
                     document.getElementById("test-tab-webhook").setAttribute("aria-selected", "false");
+                    updateReadyState();
                 });
                 document.getElementById("test-tab-webhook").addEventListener("click", () => {
                     sendPanel.hidden = true;
                     webhookPanel.hidden = false;
                     document.getElementById("test-tab-send").setAttribute("aria-selected", "false");
                     document.getElementById("test-tab-webhook").setAttribute("aria-selected", "true");
+                    updateReadyState();
                 });
                 apiKeyInput.addEventListener("input", updateReadyState);
                 webhookTokenInput.addEventListener("input", updateReadyState);
@@ -318,7 +331,7 @@
                 async function sendRequest(form, button, makeRequest) {
                     form.addEventListener("submit", async (event) => {
                         event.preventDefault();
-                        if (!credentialsReady()) {
+                        if (!credentialsReady(form)) {
                             updateReadyState();
                             return;
                         }
@@ -342,7 +355,7 @@
                                 ? "网络或浏览器安全策略阻止了请求。"
                                 : error.message;
                         } finally {
-                            button.disabled = !credentialsReady();
+                            button.disabled = !credentialsReady(form);
                         }
                     });
                 }
