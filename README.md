@@ -1,13 +1,12 @@
 # Cloudflare 邮件 API
 
-一个运行在 Cloudflare Workers 上的邮件 API，可通过 Cloudflare Email Service 发送邮件，也可将 Email Routing 收到的邮件转发。根路径 `/` 与 `/health` 均返回健康状态；只有通过 `/<实际 API_KEY>` 路径验证后才能进入中文接口说明和在线测试页。
+一个运行在 Cloudflare Workers 上的邮件 API，可通过 Cloudflare Email Service 发送邮件，也可将 Email Routing 收到的邮件转发。默认地址 `/` 返回服务健康状态；只有通过 `/<实际 API_KEY>` 路径验证后才能进入中文接口说明和在线测试页。
 
 ## 接口
 
 | 方法 | 路径 | 鉴权 | 用途 |
 | --- | --- | --- | --- |
-| `GET` | `/` | 无 | 健康检查（与 `/health` 相同） |
-| `GET` | `/health` | 无 | 检查服务状态 |
+| `GET` | `/` | 无 | 检查服务状态 |
 | `POST` | `/send` | `Bearer API_KEY` | 发送文本和/或 HTML 邮件 |
 | `POST` | `/webhook` | `Bearer API_KEY` | 将任意文本或 JSON 请求正文转发到邮箱 |
 
@@ -137,7 +136,7 @@ curl -X POST 'https://<你的 Worker 域名>/webhook' \
 
 ## 在线测试与密钥安全
 
-只有直接访问 `https://<你的 Worker 域名>/<实际 API_KEY>` 才能打开说明页，路径中的 Key 必须与 Cloudflare Secret 完全一致且为单个 URL 路径段；`/apikey` 不是公开入口，直接访问会返回 404。页面读取 Key 后会把地址栏改回 `/`，并设置禁止发送 Referrer；但原始请求路径仍可能保存在浏览器历史、Cloudflare/代理/服务器日志或链接记录中。仅建议在自己的环境临时使用，不要把含 Key 的链接分享给他人。测试器只向当前服务同源发送请求，Key 放在 `Authorization` 请求头中；该路径只用于验证并预填页面，不代替 `/send` 和 `/webhook` 的 Bearer 鉴权。
+只有直接访问 `https://<你的 Worker 域名>/<实际 API_KEY>` 才能打开说明页，路径中的 Key 必须与 Cloudflare Secret 完全一致且为单个 URL 路径段；`/apikey` 不是公开入口，直接访问会返回 404。页面会自动读取 Key 并将其保存在当前页面内存中，然后把地址栏改回 `/`，不需要手动填写；页面也禁止发送 Referrer。但原始请求路径仍可能保存在浏览器历史、Cloudflare/代理/服务器日志或链接记录中。仅建议在自己的环境临时使用，不要把含 Key 的链接分享给他人。测试器只向当前服务同源发送请求，Key 放在 `Authorization` 请求头中；该路径只用于验证并自动读取页面测试用的密钥，不代替 `/send` 和 `/webhook` 的 Bearer 鉴权。
 
 ## 检查与部署
 

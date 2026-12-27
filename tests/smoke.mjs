@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { setTimeout as delay } from "node:timers/promises";
 import { resolve } from "node:path";
+import { runInNewContext } from "node:vm";
 
 const rootDir = resolve(import.meta.dirname, "..");
 const wranglerCli = resolve(rootDir, "node_modules/wrangler/bin/wrangler.js");
@@ -39,25 +40,101 @@ async function request(path, init) {
   return fetch(`${base}${path}`, init);
 }
 
+async function testDocsInteractions(html) {
+  const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+  assert.ok(script, "the docs page should include its inline test UI script");
+  const elements = new Map();
+  function element(id, initial = {}) {
+    if (!elements.has(id)) {
+      const listeners = new Map();
+      const attributes = new Map();
+      elements.set(id, {
+        id,
+        value: "",
+        textContent: "",
+        hidden: false,
+        disabled: false,
+        type: "text",
+        listeners,
+        attributes,
+        addEventListener(name, listener) { listeners.set(name, listener); },
+        setAttribute(name, value) { attributes.set(name, value); },
+        getAttribute(name) { return attributes.get(name); },
+        ...initial,
+      });
+    }
+    return elements.get(id);
+  }
+  element("send-test-panel");
+  element("webhook-test-panel", { hidden: true });
+  element("active-test-submit", { disabled: true, textContent: "发送测试邮件" }).setAttribute("form", "send-test-panel");
+  element("test-status");
+  element("test-result");
+  element("send-test-recipient", { type: "password" });
+  element("toggle-test-recipient");
+  element("webhook-test-content-type", { value: "application/json" });
+  element("webhook-test-body", { value: '{"event":"test"}' });
+  element("send-test-url", { value: `${base}/send` });
+  element("send-test-payload", { value: '{"subject":"test","text":"test"}' });
+  element("webhook-test-url", { value: `${base}/webhook` });
+  element("test-tab-send");
+  element("test-tab-webhook");
+  const historyCalls = [];
+  const fetchCalls = [];
+  const fakeDocument = {
+    querySelectorAll() { return []; },
+    getElementById(id) { return element(id); },
+  };
+  const fakeWindow = { location: { href: `${base}/${apiKey}`, origin: base } };
+  runInNewContext(script, {
+    document: fakeDocument,
+    window: fakeWindow,
+    history: { replaceState(...args) { historyCalls.push(args); } },
+    URL,
+    fetch: async (url, init) => {
+      fetchCalls.push({ url, init });
+      return { ok: true, status: 200, statusText: "OK", text: async () => '{"success":true}' };
+    },
+    setTimeout,
+  });
+
+  const action = element("active-test-submit");
+  assert.equal(action.getAttribute("form"), "send-test-panel");
+  assert.equal(action.textContent, "发送测试邮件");
+  assert.equal(action.disabled, false, "the path key should automatically enable testing");
+  assert.equal(historyCalls.length, 1);
+  assert.equal(historyCalls[0][2], "/");
+  await element("send-test-panel").listeners.get("submit")({ preventDefault() {} });
+  assert.equal(fetchCalls[0].url, `${base}/send`);
+  assert.equal(fetchCalls[0].init.headers.Authorization, `Bearer ${apiKey}`);
+
+  element("test-tab-webhook").listeners.get("click")();
+  assert.equal(element("send-test-panel").hidden, true);
+  assert.equal(element("webhook-test-panel").hidden, false);
+  assert.equal(action.getAttribute("form"), "webhook-test-panel");
+  assert.equal(action.textContent, "发送 Webhook 测试");
+  await element("webhook-test-panel").listeners.get("submit")({ preventDefault() {} });
+  assert.equal(fetchCalls[1].url, `${base}/webhook`);
+  assert.equal(fetchCalls[1].init.headers.Authorization, `Bearer ${apiKey}`);
+}
+
 try {
   let ready = false;
   for (let i = 0; i < 80; i++) {
     if (worker.exitCode !== null) throw new Error(`wrangler dev exited early:\n${logs}`);
     try {
-      const response = await request("/health");
+      const response = await request("/");
       if (response.ok) { ready = true; break; }
     } catch { /* Wait for the local Worker to start. */ }
     await delay(250);
   }
   assert.ok(ready, `wrangler dev did not become ready:\n${logs}`);
 
-  const health = await request("/health");
   const root = await request("/");
-  assert.equal(health.status, 200);
-  assert.equal(root.status, health.status);
-  assert.equal(await root.text(), await health.clone().text());
-  assert.deepEqual(await health.json(), { success: true, status: "ok" });
-  console.log("✓ / and /health return identical health responses");
+  assert.equal(root.status, 200);
+  assert.deepEqual(await root.json(), { success: true, status: "ok" });
+  assert.equal((await request("/health")).status, 404, "/health must no longer be a route");
+  console.log("✓ / returns the health response and /health is removed");
 
   const publicDocsPath = await request("/apikey");
   assert.equal(publicDocsPath.status, 404, "/apikey must not expose the docs page");
@@ -70,11 +147,24 @@ try {
   assert.ok(html.includes("decodeURIComponent(pageUrl.pathname.slice(1))"));
   assert.ok(html.includes("pageUrl.pathname = \"/\""));
   assert.ok(html.includes("history.replaceState"));
-  assert.ok(html.includes('"Authorization":"Bearer " + apiKeyInput.value.trim()'));
+  assert.ok(html.includes('"Authorization":"Bearer " + apiKey'));
+  assert.ok(!html.includes('id="test-api-key"'), "the API key field must be removed");
+  assert.ok(!html.includes("/health"), "the docs page must not mention the removed health path");
+  assert.ok(!html.includes('id="test-health"'));
+  const toolbarStart = html.indexOf('class="test-toolbar"');
+  const sendTabIndex = html.indexOf('id="test-tab-send"');
+  const webhookTabIndex = html.indexOf('id="test-tab-webhook"');
+  const submitButtonIndex = html.indexOf('id="active-test-submit"');
+  assert.ok(toolbarStart < sendTabIndex && sendTabIndex < webhookTabIndex && webhookTabIndex < submitButtonIndex,
+    "the two test tabs must precede the shared submit button in one toolbar");
+  assert.ok(html.includes('form="send-test-panel"'));
+  assert.ok(html.includes('activeSubmit.setAttribute("form", showWebhook ? "webhook-test-panel"'));
+  await testDocsInteractions(html);
   assert.equal((await request("/wrong-key")).status, 404);
   assert.equal((await request("/apike")).status, 404);
+  assert.equal((await request("/health")).status, 404);
   assert.equal((await request("/key/extra")).status, 404);
-  console.log("✓ only the exact API_KEY path opens docs; /apikey and other paths return 404");
+  console.log("✓ only the exact API_KEY path opens docs; UI auto-reads the key and tab actions share one toolbar");
 
   const noKeyPort = await getFreePort();
   const noKeyBase = `http://127.0.0.1:${noKeyPort}`;
@@ -90,7 +180,7 @@ try {
   for (let i = 0; i < 80; i++) {
     if (noKeyWorker.exitCode !== null) throw new Error(`wrangler dev without API_KEY exited early:\n${noKeyLogs}`);
     try {
-      const response = await fetch(`${noKeyBase}/health`);
+      const response = await fetch(`${noKeyBase}/`);
       if (response.ok) { noKeyReady = true; break; }
     } catch { /* Wait for the local Worker to start. */ }
     await delay(250);

@@ -16,7 +16,6 @@ export default {
 
         switch (pathname) {
             case "/":
-            case "/health":
                 return method === "GET"
                     ? json({ success: true, status: "ok" })
                     : methodNotAllowed("GET");
@@ -53,6 +52,7 @@ function getSinglePathKey(pathname: string): string | undefined {
     if (
         pathname === "/" ||
         pathname === "/apikey" ||
+        pathname === "/health" ||
         pathname.endsWith("/") ||
         pathname.slice(1).includes("/")
     ) {
