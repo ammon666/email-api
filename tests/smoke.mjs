@@ -57,23 +57,28 @@ try {
   assert.deepEqual(await health.json(), { success: true, status: "ok" });
   console.log("✓ / and /health return identical health responses");
 
-  const docs = await request(`/apikey?key=${encodeURIComponent(apiKey)}`);
+  const docs = await request("/apikey");
   const html = await docs.text();
   assert.equal(docs.status, 200);
-  assert.match(docs.headers.get("content-type") ?? "", /text\/html/);
+  assert.match(docs.headers.get("content-type") ?? "", /text\\/html/);
   assert.equal(docs.headers.get("cache-control"), "no-store");
   assert.equal(docs.headers.get("referrer-policy"), "no-referrer");
-  assert.match(html, /searchParams\.get\("key"\)/);
-  assert.match(html, /history\.replaceState/);
-  assert.match(html, /Authorization":"Bearer " \+ apiKeyInput\.value\.trim\(\)/);
+  assert.match(html, /decodeURIComponent\\(pageUrl\\.pathname\\.slice\\(1\\)\\)/);
+  assert.match(html, /history\\.replaceState/);
+  assert.match(html, /Authorization":"Bearer " \\+ apiKeyInput\\.value\\.trim\\(\\)/);
+  const pathKeyDocs = await request(`/${apiKey}`);
+  assert.equal(pathKeyDocs.status, 200);
+  assert.match(await pathKeyDocs.text(), /https:\\/\\/域名\\//);
+  assert.equal((await request("/wrong-key")).status, 404);
+  assert.equal((await request("/key/extra")).status, 404);
   assert.equal((await request("/apike")).status, 404);
-  console.log("✓ /apikey serves the docs, supports key-prefill code, and the old typo is not routed");
+  console.log("✓ /apikey is manual-entry docs; /<API_KEY> opens docs for path-prefill and cleans the address in-page");
 
   const sendNoAuth = await request("/send", { method: "POST" });
   assert.equal(sendNoAuth.status, 401);
   const sendQueryOnly = await request(`/send?key=${apiKey}`, { method: "POST" });
   assert.equal(sendQueryOnly.status, 401);
-  const sendWrong = await request("/send", { method: "POST", headers: { Authorization: "Bearer wrong" } });
+  const sendWrong = await request("/send", { method: "POST', 'headers: { Authorization: "Bearer wrong" } });
   assert.equal(sendWrong.status, 401);
   const sendAccepted = await request("/send", {
     method: "POST",

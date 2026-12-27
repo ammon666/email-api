@@ -138,7 +138,7 @@ curl -X POST 'https://<你的 Worker 域名>/webhook' \
 
 ## 在线测试与密钥安全
 
-访问 `https://<你的 Worker 域名>/apikey?key=<API_KEY>` 可预填在线测试框。为了满足浏览器自动填入，Key 会短暂出现在访问 URL 中；这可能泄露到浏览器历史、服务器日志或复制分享的链接中。页面会在读取后清理地址栏，并设置禁止发送 Referrer；仍建议只在自己的测试环境临时使用，测试完成后移除查询参数。测试器只向当前服务同源发送请求，Key 放在 `Authorization` 请求头中。
+直接访问 `https://<你的 Worker 域名>/<API_KEY>` 可打开说明页并预填在线测试框；也可访问 `/apikey` 后手动填写 Key。路径中的 Key 必须是单个 URL 路径段（例如由 `openssl rand -hex 32` 生成的十六进制字符串）。页面读取后会把地址栏改回 `/apikey`，并设置禁止发送 Referrer；但原始请求路径仍可能保存在浏览器历史、Cloudflare/代理/服务器日志或链接记录中。仅建议在自己的环境临时使用，不要把含 Key 的链接分享给他人。测试器只向当前服务同源发送请求，Key 放在 `Authorization` 请求头中；该路径只用于预填页面，不代替 `/send` 和 `/webhook` 的 Bearer 鉴权。
 
 ## 检查与部署
 

@@ -1,4 +1,5 @@
 import documentation from "./docs.html";
+import { constantTimeEqual } from "./auth";
 import { handleInbound } from "./handlers/inbound";
 import { handleSend } from "./handlers/send";
 import { handleWebhook } from "./handlers/webhook";
@@ -37,6 +38,13 @@ export default {
                         : methodNotAllowed("POST");
                 }
 
+                if (method === "GET" || method === "HEAD") {
+                    const pathKey = getSinglePathKey(pathname);
+                    if (pathKey && env.API_KEY && constantTimeEqual(pathKey, env.API_KEY)) {
+                        return html(documentation.replaceAll("{{BASE_URL}}", origin));
+                    }
+                }
+
                 return error("未找到请求的接口", 404);
         }
     },
@@ -45,3 +53,26 @@ export default {
         await handleInbound(message, env);
     },
 } satisfies ExportedHandler<Env>;
+
+function getSinglePathKey(pathname: string): string | undefined {
+    if (
+        pathname === "/" ||
+        pathname === "/apikey" ||
+        pathname.endsWith("/") ||
+        pathname.slice(1).includes("/")
+    ) {
+        return undefined;
+    }
+
+    let key: string;
+    try {
+        key = decodeURIComponent(pathname.slice(1));
+    } catch {
+        return undefined;
+    }
+
+    if (!key || /[\/\\\u0000-\u001f\u007f]/.test(key)) {
+        return undefined;
+    }
+    return key;
+}

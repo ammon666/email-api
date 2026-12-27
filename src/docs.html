@@ -95,7 +95,7 @@ footer { color:var(--muted); border-top:1px solid var(--line); padding:24px 0; f
     "text":"纯文本正文",
     "html":"&lt;h1&gt;HTML 正文&lt;/h1&gt;"
   }'</code></pre><table><thead><tr><th>字段</th><th>要求</th><th>说明</th></tr></thead><tbody><tr><td><code>to</code></td><td>必填</td><td>收件人邮箱</td></tr><tr><td><code>subject</code></td><td>必填</td><td>邮件主题</td></tr><tr><td><code>text</code> / <code>html</code></td><td>至少一项</td><td>纯文本或 HTML 正文</td></tr><tr><td><code>replyTo</code></td><td>可选</td><td>回复地址</td></tr></tbody></table></section>
-<section class="card" id="test"><h2>在线测试</h2><p>API Key 已从本页网址的 <code>?key=</code> 参数读取；也可手动填写。测试请求会实际发送邮件。</p><div class="test-credentials" aria-labelledby="test-credentials-title"><h3 id="test-credentials-title">API Key</h3><label class="test-field" for="test-api-key"><span>API Key</span><input id="test-api-key" type="password" autocomplete="off" spellcheck="false" required placeholder="填写 API_KEY" /></label><p class="test-hint">密钥仅在本页内存中用于同源测试请求。通过网址传递密钥会暴露在浏览器历史和服务器日志中，请谨慎使用。</p></div>
+<section class="card" id="test"><h2>在线测试</h2><p>使用 <code>https://域名/&lt;API_KEY&gt;</code> 访问本页时，会从路径读取并预填 API Key；也可手动填写。测试请求会实际发送邮件。</p><div class="test-credentials" aria-labelledby="test-credentials-title"><h3 id="test-credentials-title">API Key</h3><label class="test-field" for="test-api-key"><span>API Key</span><input id="test-api-key" type="password" autocomplete="off" spellcheck="false" required placeholder="填写 API_KEY" /></label><p class="test-hint">密钥仅在本页内存中用于同源测试请求。路径中的密钥会出现在浏览器历史和 Cloudflare、代理等请求日志中；页面读取后会清理地址栏，但无法清除已记录的日志。仅在自己的环境临时使用。</p></div>
 <div class="test-tabs" role="tablist" aria-label="选择测试接口"><button type="button" id="test-tab-send" role="tab" aria-controls="send-test-panel" aria-selected="true">测试 /send</button><button type="button" id="test-tab-webhook" role="tab" aria-controls="webhook-test-panel" aria-selected="false">测试 Webhook</button></div>
 <form id="send-test-panel" class="test-panel test-form" role="tabpanel" aria-labelledby="test-tab-send"><h3>发送邮件测试</h3><label class="test-field" for="send-test-url"><span>请求地址</span><input id="send-test-url" type="url" required value="{{BASE_URL}}/send" /></label><label class="test-field" for="send-test-recipient"><span>收件邮箱（默认值已遮蔽）</span><div class="secret-row"><input id="send-test-recipient" type="password" inputmode="email" autocomplete="off" spellcheck="false" required aria-label="收件地址" placeholder="默认收件地址已预填并遮蔽" /><button type="button" id="toggle-test-recipient" aria-pressed="false">显示</button></div></label><label class="test-field" for="send-test-payload"><span>请求内容（JSON，可编辑）</span><textarea id="send-test-payload" required spellcheck="false">{
   "subject": "来自 Cloudflare 的邮件",
@@ -189,11 +189,16 @@ document.querySelectorAll("pre").forEach((block) => {
   return { url:base.href, headers:{ "Authorization":"Bearer " + apiKeyInput.value.trim(), "Content-Type":webhookType.value }, body:webhookBody.value };
  });
  const pageUrl = new URL(window.location.href);
- const queryKey = pageUrl.searchParams.get("key");
- if (queryKey) {
-  apiKeyInput.value = queryKey;
-  pageUrl.searchParams.delete("key");
-  history.replaceState(null, "", pageUrl.pathname + pageUrl.search + pageUrl.hash);
+ if (pageUrl.pathname !== "/" && pageUrl.pathname !== "/apikey") {
+  try {
+   const pathKey = decodeURIComponent(pageUrl.pathname.slice(1));
+   if (pathKey && !/[\/\\\u0000-\u001f\u007f]/.test(pathKey)) {
+    apiKeyInput.value = pathKey;
+    pageUrl.pathname = "/apikey";
+    pageUrl.searchParams.delete("key");
+    history.replaceState(null, "", pageUrl.pathname + pageUrl.search + pageUrl.hash);
+   }
+  } catch { /* 无效的 URL 编码时保留手动输入方式。 */ }
  }
  updateReadyState();
 })();
