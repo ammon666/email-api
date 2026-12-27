@@ -1,4 +1,4 @@
-import { constantTimeEqual } from "../auth";
+import { isAuthorized } from "../auth";
 import { sendConfiguredEmail } from "../email";
 import { error, json } from "../http";
 
@@ -85,17 +85,14 @@ function formatBody(rawText: string): { content: string; format: string } {
     }
 }
 
-export async function handleWebhook(
-    request: Request,
-    env: Env,
-    providedToken: string,
-): Promise<Response> {
-    if (!env.WEBHOOK_TOKEN || !env.FROM_EMAIL || !env.FROM_NAME) {
-        return error("Webhook 尚未配置发件地址、发件人名称或授权令牌", 503);
+export async function handleWebhook(request: Request, env: Env): Promise<Response> {
+    if (!env.API_KEY || !env.FROM_EMAIL || !env.FROM_NAME) {
+        console.error("Worker is missing API_KEY, FROM_EMAIL, or FROM_NAME");
+        return error("服务尚未完成配置", 500);
     }
 
-    if (!providedToken || !constantTimeEqual(providedToken, env.WEBHOOK_TOKEN)) {
-        return error("Webhook 授权失败", 401);
+    if (!isAuthorized(request, env.API_KEY)) {
+        return error("未授权，请检查 API_KEY", 401);
     }
 
     const recipient = env.WEBHOOK_TO?.trim();

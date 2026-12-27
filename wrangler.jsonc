@@ -35,6 +35,6 @@
 
   // Credentials are manually added as Secrets in Cloudflare Dashboard; local values go in .dev.vars.
   "secrets": {
-    "required": ["API_KEY", "WEBHOOK_TOKEN"]
+    "required": ["API_KEY"]
   }
 }

@@ -38,7 +38,9 @@ export function html(body: string): Response {
         headers: {
             ...CORS_HEADERS,
             "Content-Type": "text/html; charset=utf-8",
-            "Cache-Control": "public, max-age=300",
+            "Cache-Control": "no-store",
+            "Referrer-Policy": "no-referrer",
+            "X-Content-Type-Options": "nosniff",
         },
     });
 }

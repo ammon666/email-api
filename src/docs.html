@@ -75,15 +75,17 @@ footer { color:var(--muted); border-top:1px solid var(--line); padding:24px 0; f
 </style>
 </head>
 <body>
-<header><div class="nav"><a class="brand" href="/">Cloudflare 邮件 API</a><nav aria-label="页面导航"><a href="#webhook">通用 Webhook</a><a href="#send">发送邮件</a><a href="#test">在线测试</a><a href="#setup">配置说明</a></nav></div></header>
+<header><div class="nav"><a class="brand" href="/apikey">Cloudflare 邮件 API</a><nav aria-label="页面导航"><a href="#webhook">通用 Webhook</a><a href="#send">发送邮件</a><a href="#test">在线测试</a><a href="#setup">配置说明</a></nav></div></header>
 <main class="wrap">
 <section class="hero"><h1>邮件 API</h1><div class="base"><span class="muted">当前服务地址</span><code id="base-url">{{BASE_URL}}</code></div></section>
-<div class="grid"><a class="tile" href="#health"><b><span class="method">GET</span>/health</b><span>检查服务是否正常运行</span></a><a class="tile" href="#webhook"><b><span class="method">POST</span>/webhook/&lt;令牌&gt;</b><span>通用消息转发到邮箱</span></a><a class="tile" href="#send"><b><span class="method">POST</span>/send</b><span>通过 API 发送邮件</span></a></div>
-<section class="card" id="webhook"><h2><span class="method">POST</span>通用 Webhook 转发</h2><p>将下方地址填入 Webhook 设置。请求正文无需固定字段；请勿公开含令牌的地址。</p><pre><code id="webhook-url">{{BASE_URL}}/webhook/&lt;WEBHOOK_TOKEN&gt;</code></pre><h3>请求正文</h3><p>支持 JSON 或 UTF-8 文本，最大 32 KB。JSON 自动格式化，其他文本原样转发。</p><pre><code>curl -X POST '{{BASE_URL}}/webhook/&lt;WEBHOOK_TOKEN&gt;' \
+<div class="grid"><a class="tile" href="#health"><b><span class="method">GET</span>/health</b><span>检查服务状态</span></a><a class="tile" href="#webhook"><b><span class="method">POST</span>/webhook</b><span>通用消息转发到邮箱</span></a><a class="tile" href="#send"><b><span class="method">POST</span>/send</b><span>发送邮件</span></a></div>
+<section class="card" id="webhook"><h2><span class="method">POST</span>通用 Webhook 转发</h2><p>将下方地址填入 Webhook 设置。请求正文无需固定字段。</p><pre><code id="webhook-url">{{BASE_URL}}/webhook</code></pre><h3>请求正文</h3><p>支持 JSON 或 UTF-8 文本，最大 32 KB。JSON 自动格式化，其他文本原样转发。</p><pre><code>curl -X POST '{{BASE_URL}}/webhook' \
+  -H 'Authorization: Bearer YOUR_API_KEY' \
   -H 'Content-Type: application/json' \
-  -d '{"event":"验证码通知","code":"123456","source":"my-service"}'</code></pre><pre><code>curl -X POST '{{BASE_URL}}/webhook/&lt;WEBHOOK_TOKEN&gt;' \
+  -d '{"event":"验证码通知","code":"123456","source":"my-service"}'</code></pre><pre><code>curl -X POST '{{BASE_URL}}/webhook' \
+  -H 'Authorization: Bearer YOUR_API_KEY' \
   -H 'Content-Type: text/plain; charset=utf-8' \
-  --data-binary '服务已完成处理。任务编号：A-1024'</code></pre><p>收件人由 <code>WEBHOOK_TO</code> 设置，主题固定为“Webhook 通知”；请求内容不能修改收件人或邮件标头。</p><p>在 Cloudflare Worker 的 <strong>Settings → Variables and Secrets</strong> 中添加普通变量 <code>WEBHOOK_TO</code>；本地配置写入 <code>.dev.vars</code>。未设置时返回 HTTP 503，不会发送邮件。</p><div class="note">将随机生成的 <code>WEBHOOK_TOKEN</code> 保存为 Worker Secret；它与 <code>API_KEY</code> 独立。</div></section>
+  --data-binary '服务已完成处理。任务编号：A-1024'</code></pre><p>收件人由 <code>WEBHOOK_TO</code> 设置，主题固定为“Webhook 通知”；请求内容不能修改收件人或邮件标头。</p><p>未配置 <code>WEBHOOK_TO</code> 时返回 HTTP 503。</p></section>
 <section class="card" id="send"><h2><span class="method">POST</span>发送邮件</h2><p><code>{{BASE_URL}}/send</code>，使用 Bearer <code>API_KEY</code> 鉴权，发送 JSON。</p><pre><code>curl -X POST '{{BASE_URL}}/send' \
   -H 'Authorization: Bearer YOUR_API_KEY' \
   -H 'Content-Type: application/json' \
@@ -93,16 +95,16 @@ footer { color:var(--muted); border-top:1px solid var(--line); padding:24px 0; f
     "text":"纯文本正文",
     "html":"&lt;h1&gt;HTML 正文&lt;/h1&gt;"
   }'</code></pre><table><thead><tr><th>字段</th><th>要求</th><th>说明</th></tr></thead><tbody><tr><td><code>to</code></td><td>必填</td><td>收件人邮箱</td></tr><tr><td><code>subject</code></td><td>必填</td><td>邮件主题</td></tr><tr><td><code>text</code> / <code>html</code></td><td>至少一项</td><td>纯文本或 HTML 正文</td></tr><tr><td><code>replyTo</code></td><td>可选</td><td>回复地址</td></tr></tbody></table></section>
-<section class="card" id="test"><h2>在线测试</h2><p>填写对应密钥并检查内容后发送。测试请求会实际发送邮件。</p><div class="test-credentials" aria-labelledby="test-credentials-title"><h3 id="test-credentials-title">测试密钥</h3><div class="test-fields"><label class="test-field" for="test-api-key"><span>API Key</span><input id="test-api-key" type="password" autocomplete="off" spellcheck="false" required placeholder="手动填写 API_KEY" /></label><label class="test-field" for="test-webhook-token"><span>Webhook Token</span><input id="test-webhook-token" type="password" autocomplete="off" spellcheck="false" required placeholder="手动填写 WEBHOOK_TOKEN" /></label></div><p class="test-hint">/send 填 API Key，Webhook 填 Token。密钥仅在本页内存中使用；Webhook Token 位于请求路径，可能被记录，请只对可信服务测试。</p></div>
+<section class="card" id="test"><h2>在线测试</h2><p>API Key 已从本页网址的 <code>?key=</code> 参数读取；也可手动填写。测试请求会实际发送邮件。</p><div class="test-credentials" aria-labelledby="test-credentials-title"><h3 id="test-credentials-title">API Key</h3><label class="test-field" for="test-api-key"><span>API Key</span><input id="test-api-key" type="password" autocomplete="off" spellcheck="false" required placeholder="填写 API_KEY" /></label><p class="test-hint">密钥仅在本页内存中用于同源测试请求。通过网址传递密钥会暴露在浏览器历史和服务器日志中，请谨慎使用。</p></div>
 <div class="test-tabs" role="tablist" aria-label="选择测试接口"><button type="button" id="test-tab-send" role="tab" aria-controls="send-test-panel" aria-selected="true">测试 /send</button><button type="button" id="test-tab-webhook" role="tab" aria-controls="webhook-test-panel" aria-selected="false">测试 Webhook</button></div>
 <form id="send-test-panel" class="test-panel test-form" role="tabpanel" aria-labelledby="test-tab-send"><h3>发送邮件测试</h3><label class="test-field" for="send-test-url"><span>请求地址</span><input id="send-test-url" type="url" required value="{{BASE_URL}}/send" /></label><label class="test-field" for="send-test-recipient"><span>收件邮箱（默认值已遮蔽）</span><div class="secret-row"><input id="send-test-recipient" type="password" inputmode="email" autocomplete="off" spellcheck="false" required aria-label="收件地址" placeholder="默认收件地址已预填并遮蔽" /><button type="button" id="toggle-test-recipient" aria-pressed="false">显示</button></div></label><label class="test-field" for="send-test-payload"><span>请求内容（JSON，可编辑）</span><textarea id="send-test-payload" required spellcheck="false">{
   "subject": "来自 Cloudflare 的邮件",
   "text": "纯文本正文",
   "html": "&lt;h1&gt;HTML 正文&lt;/h1&gt;"
 }</textarea></label><button type="submit" disabled>发送测试邮件</button></form>
-<form id="webhook-test-panel" class="test-panel test-form" role="tabpanel" aria-labelledby="test-tab-webhook" hidden><h3>Webhook 测试</h3><label class="test-field" for="webhook-test-url"><span>Webhook 地址（自动追加 Token）</span><input id="webhook-test-url" type="url" required value="{{BASE_URL}}/webhook/" /></label><label class="test-field" for="webhook-test-content-type"><span>测试案例格式</span><select id="webhook-test-content-type"><option value="application/json">JSON 示例</option><option value="text/plain; charset=utf-8">纯文本示例</option></select></label><label class="test-field" for="webhook-test-body"><span>发送内容（可编辑）</span><textarea id="webhook-test-body" required spellcheck="false">{"event":"验证码通知","code":"123456","source":"my-service"}</textarea></label><p class="test-hint">收件人由 <code>WEBHOOK_TO</code> 设置。</p><button type="submit" disabled>发送 Webhook 测试</button></form><div id="test-status" class="note" role="status" aria-live="polite">请按所选接口填写对应密钥后再测试。</div><h3>测试响应</h3><pre id="test-result" aria-live="polite">尚未发送请求。</pre></section>
+<form id="webhook-test-panel" class="test-panel test-form" role="tabpanel" aria-labelledby="test-tab-webhook" hidden><h3>Webhook 测试</h3><label class="test-field" for="webhook-test-url"><span>Webhook 地址</span><input id="webhook-test-url" type="url" required value="{{BASE_URL}}/webhook" /></label><label class="test-field" for="webhook-test-content-type"><span>测试案例格式</span><select id="webhook-test-content-type"><option value="application/json">JSON 示例</option><option value="text/plain; charset=utf-8">纯文本示例</option></select></label><label class="test-field" for="webhook-test-body"><span>发送内容（可编辑）</span><textarea id="webhook-test-body" required spellcheck="false">{"event":"验证码通知","code":"123456","source":"my-service"}</textarea></label><p class="test-hint">收件人由 <code>WEBHOOK_TO</code> 设置。</p><button type="submit" disabled>发送 Webhook 测试</button></form><div id="test-status" class="note" role="status" aria-live="polite">请填写 API Key 后再测试。</div><h3>测试响应</h3><pre id="test-result" aria-live="polite">尚未发送请求。</pre></section>
 <section class="card" id="health"><h2><span class="method">GET</span>健康检查</h2><p><code>{{BASE_URL}}/health</code> 正常返回：</p><pre><code>{"success":true,"status":"ok"}</code></pre></section>
-<section class="card" id="setup"><h2>配置说明</h2><p>发送邮件：Cloudflare Email Service、普通变量 <code>FROM_EMAIL</code>、<code>FROM_NAME</code> 和 Secret <code>API_KEY</code>。Webhook：普通变量 <code>WEBHOOK_TO</code> 和 Secret <code>WEBHOOK_TOKEN</code>。入站转发可选配置 <code>FORWARD_TO</code>。</p><p>在 Worker 的 <strong>Settings → Variables and Secrets</strong> 中手动配置。首次部署不会创建变量；缺少必需 Secret <code>API_KEY</code> 或 <code>WEBHOOK_TOKEN</code> 时，部署会失败。</p><p>本地变量写入 <code>.dev.vars</code>，勿提交。部署保留 Dashboard 中现有普通变量，不会自动补回已删除项；普通部署不会删除 Secret。生成随机令牌：</p><pre><code>openssl rand -hex 32</code></pre><p class="muted">Webhook 仅接受 POST：令牌无效返回 401，未设置 <code>WEBHOOK_TO</code> 返回 503，正文过大返回 413，格式不支持返回 415。HTML 和脚本仅作为文本转发。</p></section>
+<section class="card" id="setup"><h2>配置说明</h2><p>发送邮件：Cloudflare Email Service、普通变量 <code>FROM_EMAIL</code>、<code>FROM_NAME</code> 和 Secret <code>API_KEY</code>。Webhook 另需普通变量 <code>WEBHOOK_TO</code>。入站转发可选配置 <code>FORWARD_TO</code>。</p><p>在 Worker 的 <strong>Settings → Variables and Secrets</strong> 中手动配置。首次部署不会创建变量；部署只要求 Secret <code>API_KEY</code>。</p><p>本地变量写入 <code>.dev.vars</code>，勿提交。部署保留 Dashboard 中现有普通变量，不会自动补回已删除项。生成随机 API Key：</p><pre><code>openssl rand -hex 32</code></pre><p class="muted">Webhook 仅接受 POST：API Key 无效返回 401，未设置 <code>WEBHOOK_TO</code> 返回 503，正文过大返回 413，格式不支持返回 415。HTML 和脚本仅作为文本转发。</p></section>
 </main><footer><div class="wrap">Cloudflare 邮件 API</div></footer>
 <script>
 document.querySelectorAll("pre").forEach((block) => {
@@ -123,7 +125,6 @@ document.querySelectorAll("pre").forEach((block) => {
 });
 (() => {
  const apiKeyInput = document.getElementById("test-api-key");
- const webhookTokenInput = document.getElementById("test-webhook-token");
  const sendPanel = document.getElementById("send-test-panel");
  const webhookPanel = document.getElementById("webhook-test-panel");
  const sendButton = sendPanel.querySelector('button[type="submit"]');
@@ -137,17 +138,15 @@ document.querySelectorAll("pre").forEach((block) => {
  const webhookExamples = { "application/json": '{"event":"验证码通知","code":"123456","source":"my-service"}', "text/plain; charset=utf-8": "服务已完成处理。任务编号：A-1024" };
  // Split the default into pieces so it is not written as a complete visible string in this page's source.
  recipientInput.value = ["yamengyuan", "@", "qq", ".", "com"].join("");
- function credentialsReady(form) { return form === sendPanel ? apiKeyInput.value.trim().length > 0 : webhookTokenInput.value.trim().length > 0; }
+ function credentialsReady() { return apiKeyInput.value.trim().length > 0; }
  function updateReadyState() {
-  const sendReady = credentialsReady(sendPanel), webhookReady = credentialsReady(webhookPanel);
-  sendButton.disabled = !sendReady; webhookButton.disabled = !webhookReady;
-  const sendSelected = document.getElementById("test-tab-send").getAttribute("aria-selected") === "true";
-  if (sendSelected) status.textContent = sendReady ? "API Key 已填写。请核对地址与内容，发送后会产生真实邮件。" : "请先填写 API Key，再测试 /send。";
-  else status.textContent = webhookReady ? "Webhook Token 已填写。请核对地址与内容，发送后会产生真实邮件。" : "请先填写 Webhook Token，再测试 Webhook。";
+  const ready = credentialsReady();
+  sendButton.disabled = !ready; webhookButton.disabled = !ready;
+  status.textContent = ready ? "API Key 已填写。请核对地址与内容，发送后会产生真实邮件。" : "请先填写 API Key，再测试接口。";
  }
  document.getElementById("test-tab-send").addEventListener("click", () => { sendPanel.hidden = false; webhookPanel.hidden = true; document.getElementById("test-tab-send").setAttribute("aria-selected", "true"); document.getElementById("test-tab-webhook").setAttribute("aria-selected", "false"); updateReadyState(); });
  document.getElementById("test-tab-webhook").addEventListener("click", () => { sendPanel.hidden = true; webhookPanel.hidden = false; document.getElementById("test-tab-send").setAttribute("aria-selected", "false"); document.getElementById("test-tab-webhook").setAttribute("aria-selected", "true"); updateReadyState(); });
- apiKeyInput.addEventListener("input", updateReadyState); webhookTokenInput.addEventListener("input", updateReadyState);
+ apiKeyInput.addEventListener("input", updateReadyState);
  recipientToggle.addEventListener("click", () => { const reveal = recipientInput.type === "password"; recipientInput.type = reveal ? "text" : "password"; recipientToggle.textContent = reveal ? "隐藏" : "显示"; recipientToggle.setAttribute("aria-pressed", String(reveal)); });
  webhookType.addEventListener("change", () => { webhookBody.value = webhookExamples[webhookType.value] || ""; });
  function checkedUrl(value, label) {
@@ -163,7 +162,7 @@ document.querySelectorAll("pre").forEach((block) => {
  }
  async function sendRequest(form, button, makeRequest) {
   form.addEventListener("submit", async (event) => {
-   event.preventDefault(); if (!credentialsReady(form)) { updateReadyState(); return; }
+   event.preventDefault(); if (!credentialsReady()) { updateReadyState(); return; }
    button.disabled = true; result.textContent = "正在发送请求…"; status.textContent = "正在请求当前服务。";
    try {
     const request = makeRequest();
@@ -172,7 +171,7 @@ document.querySelectorAll("pre").forEach((block) => {
    } catch (error) {
     result.textContent = "请求未完成。请检查地址、网络连接及浏览器同源限制后重试。";
     status.textContent = error instanceof TypeError ? "网络或浏览器安全策略阻止了请求。" : error.message;
-   } finally { button.disabled = !credentialsReady(form); }
+   } finally { button.disabled = !credentialsReady(); }
   });
  }
  sendRequest(sendPanel, sendButton, () => {
@@ -186,10 +185,16 @@ document.querySelectorAll("pre").forEach((block) => {
  });
  sendRequest(webhookPanel, webhookButton, () => {
   const base = checkedUrl(document.getElementById("webhook-test-url").value, "Webhook 地址");
-  if (!/^\/webhook\/?$/.test(base.pathname)) throw new Error("Webhook 地址路径必须是 /webhook/。");
-  const token = webhookTokenInput.value.trim(); const url = new URL(base.origin + "/webhook/" + encodeURIComponent(token));
-  return { url:url.href, headers:{ "Content-Type":webhookType.value }, body:webhookBody.value };
+  if (!/^\/webhook\/?$/.test(base.pathname)) throw new Error("Webhook 地址路径必须是 /webhook。");
+  return { url:base.href, headers:{ "Authorization":"Bearer " + apiKeyInput.value.trim(), "Content-Type":webhookType.value }, body:webhookBody.value };
  });
+ const pageUrl = new URL(window.location.href);
+ const queryKey = pageUrl.searchParams.get("key");
+ if (queryKey) {
+  apiKeyInput.value = queryKey;
+  pageUrl.searchParams.delete("key");
+  history.replaceState(null, "", pageUrl.pathname + pageUrl.search + pageUrl.hash);
+ }
  updateReadyState();
 })();
 </script>

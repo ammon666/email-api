@@ -1,15 +1,16 @@
 # Cloudflare 邮件 API
 
-一个运行在 Cloudflare Workers 上的邮件 API，可通过 Cloudflare Email Service 发送邮件，也可将 Email Routing 收到的邮件转发。根路径 `/` 提供中文接口说明。
+一个运行在 Cloudflare Workers 上的邮件 API，可通过 Cloudflare Email Service 发送邮件，也可将 Email Routing 收到的邮件转发。根路径 `/` 与 `/health` 均返回健康状态；`/apikey` 提供中文接口说明和在线测试。
 
 ## 接口
 
 | 方法 | 路径 | 鉴权 | 用途 |
 | --- | --- | --- | --- |
-| `GET` | `/` | 无 | 查看中文接口说明 |
+| `GET` | `/` | 无 | 健康检查（与 `/health` 相同） |
+| `GET` | `/apikey` | 无 | 查看中文接口说明与在线测试 |
 | `GET` | `/health` | 无 | 检查服务状态 |
 | `POST` | `/send` | `Bearer API_KEY` | 发送文本和/或 HTML 邮件 |
-| `POST` | `/webhook/<令牌>` | URL 中的独立令牌 | 将任意文本或 JSON 请求正文转发到邮箱 |
+| `POST` | `/webhook` | `Bearer API_KEY` | 将任意文本或 JSON 请求正文转发到邮箱 |
 
 入站邮件由 Worker 的 `email` 处理器接收，详见[入站邮件转发](#入站邮件转发)。
 
@@ -22,10 +23,10 @@ src/
 │   ├── send.ts          # POST /send
 │   ├── webhook.ts       # 通用 Webhook 邮件转发
 │   └── inbound.ts       # Email Routing 入站转发
-├── auth.ts              # 常量时间令牌比较
+├── auth.ts              # Bearer API Key 校验
 ├── validation.ts        # 邮件请求校验
 ├── http.ts              # JSON、HTML、CORS 响应工具
-├── docs.html            # 根路径中文接口说明
+├── docs.html            # /apikey 中文接口说明
 └── env.d.ts             # Dashboard 管理变量的 TypeScript 声明
 public/                  # Cloudflare Workers Assets 静态资源
 wrangler.jsonc           # Worker、邮件绑定和静态资源配置
@@ -44,7 +45,7 @@ yarn install
 yarn dev
 ```
 
-本地开发时，在项目根目录手动创建 `.dev.vars`（该文件已被 Git 忽略），并按需填写下方环境变量表列出的本地值。`API_KEY` 与 `WEBHOOK_TOKEN` 使用彼此独立的随机值。
+本地开发时，在项目根目录手动创建 `.dev.vars`（该文件已被 Git 忽略），并按需填写下方环境变量表列出的本地值。`API_KEY` 是所有受保护接口共用的唯一 Secret。
 
 `.dev.vars.example` 故意不包含任何 `KEY=value`，避免 Cloudflare 一键部署把仓库样例变成初始 Secret。不要把 `.dev.vars` 提交到代码仓库。
 
@@ -52,14 +53,13 @@ yarn dev
 
 | 名称 | 类型 | 用途/必需性 | 说明 |
 | --- | --- | --- | --- |
-| `API_KEY` | Secret | `/send` 和部署必需 | Bearer 令牌；本项目的 `secrets.required` 要求部署前已添加 |
+| `API_KEY` | Secret | `/send`、`/webhook` 和部署必需 | 共用的 Bearer Key；`secrets.required` 要求部署前已添加 |
 | `FROM_EMAIL` | 普通变量 | `/send` 和 Webhook 发送邮件必需 | 发件地址，必须符合 Email Service 的允许设置；未设置时请求报配置错误 |
 | `FROM_NAME` | 普通变量 | `/send` 和 Webhook 发送邮件必需 | 发件人显示名称；未设置时请求报配置错误 |
 | `FORWARD_TO` | 普通变量 | 入站邮件转发可选 | Email Routing 的已验证转发地址；未设置时入站邮件会被拒收 |
-| `WEBHOOK_TOKEN` | Secret | Webhook 和部署必需 | 独立的 Webhook URL 令牌，不要与 `API_KEY` 共用；部署前必须添加 |
 | `WEBHOOK_TO` | 普通变量 | Webhook 必需 | 收件地址；缺失或空白时请求返回 503，不会使用默认邮箱 |
 
-生成随机令牌：
+生成随机 API Key：
 
 ```bash
 openssl rand -hex 32
@@ -72,9 +72,9 @@ openssl rand -hex 32
 在 Cloudflare Dashboard 对应 Worker 的 **Settings → Variables and Secrets** 中手动添加：
 
 - **Variables**：`FROM_EMAIL`（发送邮件必需）；`FROM_NAME`（发送邮件必需）；`FORWARD_TO`（启用入站转发时设置）；`WEBHOOK_TO`（启用 Webhook 时必需）。
-- **Secrets**：`API_KEY`（供 `/send` 使用）和 `WEBHOOK_TOKEN`（供 Webhook 使用）。两者都列在 `secrets.required` 中，部署前必须手动添加；缺少任意一个时，Wrangler 会拒绝部署，而不是用默认值继续。
+- **Secrets**：只需设置 `API_KEY`，供 `/send` 和 `/webhook` 共用。它列在 `secrets.required` 中，部署前必须手动添加；缺失时 Wrangler 会拒绝部署。
 
-如果首次连接 GitHub 后的构建先于 Secret 配置启动，构建因缺少必需 Secret 而失败是预期的保护行为。请先在 Dashboard 手动添加两个 Secret，再重新运行/重试构建。发件邮箱必须来自已启用 Cloudflare Email Service 的域名。
+如果首次连接 GitHub 后的构建先于 Secret 配置启动，构建因缺少必需 Secret 而失败是预期的保护行为。请先在 Dashboard 手动添加 `API_KEY`，再重新运行/重试构建。发件邮箱必须来自已启用 Cloudflare Email Service 的域名。
 
 后续 GitHub 代码部署使用 `keep_vars: true`，并且 Wrangler 配置不再声明任何 `vars`：Dashboard 中已有的普通变量会保留，已在 Dashboard 删除的变量也不会被仓库模板重新创建。普通 Wrangler 部署不会删除 Secret（除非显式执行 Secret 删除操作）。请始终在 Dashboard 修改生产环境值，不要把真实值写回仓库。
 
@@ -87,15 +87,18 @@ openssl rand -hex 32
 Webhook 地址格式：
 
 ```text
-https://<你的 Worker 域名>/webhook/<WEBHOOK_TOKEN>
+https://<你的 Worker 域名>/webhook
 ```
+
+Webhook 与 `/send` 共用 `API_KEY`，通过 `Authorization: Bearer <API_KEY>` 鉴权，不再使用 URL 路径令牌。
 
 支持 UTF-8 文本请求正文。有效 JSON 会在邮件中缩进格式化显示；其他正文按原始文本转发。可使用 `application/json`、`text/plain` 或 `application/x-www-form-urlencoded` 等有效的 `Content-Type`；未提供时按纯文本处理。请求正文上限为 32 KB。
 
 JSON 示例：
 
 ```bash
-curl -X POST 'https://<你的 Worker 域名>/webhook/<WEBHOOK_TOKEN>' \
+curl -X POST 'https://<你的 Worker 域名>/webhook' \
+  -H 'Authorization: Bearer <API_KEY>' \
   -H 'Content-Type: application/json' \
   -d '{"event":"验证码通知","code":"123456","source":"my-service"}'
 ```
@@ -103,12 +106,13 @@ curl -X POST 'https://<你的 Worker 域名>/webhook/<WEBHOOK_TOKEN>' \
 普通文本示例：
 
 ```bash
-curl -X POST 'https://<你的 Worker 域名>/webhook/<WEBHOOK_TOKEN>' \
+curl -X POST 'https://<你的 Worker 域名>/webhook' \
+  -H 'Authorization: Bearer <API_KEY>' \
   -H 'Content-Type: text/plain; charset=utf-8' \
   --data-binary '服务已完成处理。任务编号：A-1024'
 ```
 
-邮件主题固定为“Webhook 通知”，正文包含请求类型和消息内容。收件地址通过环境变量 `WEBHOOK_TO` 配置，不会从请求正文中读取；发送方也不能修改发件人或邮件头。令牌是 URL 中的 Bearer 凭据，请勿公开或写入日志；若泄露，请立即更换 `WEBHOOK_TOKEN`。
+邮件主题固定为“Webhook 通知”，正文包含请求类型和消息内容。收件地址通过环境变量 `WEBHOOK_TO` 配置，不会从请求正文中读取；发送方也不能修改发件人或邮件头。若 Key 泄露，请立即在 Cloudflare 中轮换 `API_KEY`。
 
 ## 发送邮件 API
 
@@ -132,9 +136,14 @@ curl -X POST 'https://<你的 Worker 域名>/webhook/<WEBHOOK_TOKEN>' \
 
 在域名的 Email Routing 中添加转发规则，将入站邮件交给此 Worker。配置已验证的 `FORWARD_TO` 后，Worker 会将邮件转发到该地址，并添加 `X-Original-Recipient` 标头。`noreply@…` 地址不会接受入站邮件；未设置 `FORWARD_TO` 时，邮件会被拒收。
 
+## 在线测试与密钥安全
+
+访问 `https://<你的 Worker 域名>/apikey?key=<API_KEY>` 可预填在线测试框。为了满足浏览器自动填入，Key 会短暂出现在访问 URL 中；这可能泄露到浏览器历史、服务器日志或复制分享的链接中。页面会在读取后清理地址栏，并设置禁止发送 Referrer；仍建议只在自己的测试环境临时使用，测试完成后移除查询参数。测试器只向当前服务同源发送请求，Key 放在 `Authorization` 请求头中。
+
 ## 检查与部署
 
 ```bash
+yarn test
 yarn typecheck
 ```
 

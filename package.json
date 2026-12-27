@@ -7,8 +7,9 @@
     "deploy": "wrangler deploy",
     "cf-typegen": "wrangler types",
     "typecheck": "wrangler types && tsc",
-    "verify": "yarn typecheck && wrangler deploy --dry-run",
-    "postinstall": "wrangler types"
+    "verify": "yarn test && yarn typecheck && wrangler deploy --dry-run",
+    "postinstall": "wrangler types",
+    "test": "node tests/smoke.mjs"
   },
   "devDependencies": {
     "typescript": "^5.8.3",

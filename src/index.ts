@@ -15,14 +15,15 @@ export default {
 
         switch (pathname) {
             case "/":
-                return method === "GET" || method === "HEAD"
-                    ? html(documentation.replaceAll("{{BASE_URL}}", origin))
-                    : methodNotAllowed("GET, HEAD");
-
             case "/health":
                 return method === "GET"
                     ? json({ success: true, status: "ok" })
                     : methodNotAllowed("GET");
+
+            case "/apikey":
+                return method === "GET" || method === "HEAD"
+                    ? html(documentation.replaceAll("{{BASE_URL}}", origin))
+                    : methodNotAllowed("GET, HEAD");
 
             case "/send":
                 return method === "POST"
@@ -30,13 +31,9 @@ export default {
                     : methodNotAllowed("POST");
 
             default:
-                if (pathname.startsWith("/webhook/")) {
+                if (pathname === "/webhook" || pathname === "/webhook/") {
                     return method === "POST"
-                        ? handleWebhook(
-                              request,
-                              env,
-                              pathname.slice("/webhook/".length),
-                          )
+                        ? handleWebhook(request, env)
                         : methodNotAllowed("POST");
                 }
 

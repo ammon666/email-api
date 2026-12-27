@@ -1,3 +1,4 @@
 # Intentionally contains no KEY=value entries.
 # Cloudflare Deploy to Cloudflare reads this file for initial Secret prompts.
-# For local development, create .dev.vars manually as documented in README.md.
+# API_KEY is the only authentication secret. Add local values to .dev.vars manually,
+# as documented in README.md; never commit real keys or account values.
