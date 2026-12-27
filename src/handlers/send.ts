@@ -19,15 +19,15 @@ const REJECTED_ERRORS = new Set([
 export async function handleSend(request: Request, env: Env): Promise<Response> {
     if (!env.API_KEY || !env.FROM_EMAIL) {
         console.error("Worker is missing API_KEY or FROM_EMAIL");
-        return error("Service is not configured", 500);
+        return error("服务尚未完成配置", 500);
     }
 
     if (!(await isAuthorized(request, env.API_KEY))) {
-        return error("Unauthorized", 401);
+        return error("未授权，请检查 API_KEY", 401);
     }
 
     if (!request.headers.get("content-type")?.includes("application/json")) {
-        return error("Content-Type must be application/json", 415);
+        return error("Content-Type 必须为 application/json", 415);
     }
 
     let body: unknown;
@@ -35,7 +35,7 @@ export async function handleSend(request: Request, env: Env): Promise<Response> 
     try {
         body = await request.json();
     } catch {
-        return error("Invalid JSON body", 400);
+        return error("请求正文不是有效的 JSON", 400);
     }
 
     const result = validateSendEmail(body);
@@ -52,7 +52,7 @@ export async function handleSend(request: Request, env: Env): Promise<Response> 
 
         return json({
             success: true,
-            message: "Email sent successfully",
+            message: "邮件发送成功",
             messageId: sent.messageId,
         });
     } catch (err) {
@@ -61,13 +61,13 @@ export async function handleSend(request: Request, env: Env): Promise<Response> 
         console.error("Email sending failed", { code, message });
 
         if (code && LIMIT_ERRORS.has(code)) {
-            return error("Email sending limit exceeded", 429);
+            return error("邮件发送频率或每日额度已达上限", 429);
         }
 
         if (code && REJECTED_ERRORS.has(code)) {
-            return error(message || "Email rejected", 400, { code });
+            return error("邮件服务拒绝了该邮件，请检查发件人、收件人或域名配置", 400, { code });
         }
 
-        return error("Failed to send email", 500, { code });
+        return error("邮件发送失败", 500, { code });
     }
 }

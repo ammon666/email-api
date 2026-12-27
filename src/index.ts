@@ -40,7 +40,7 @@ export default {
                         : methodNotAllowed("POST");
                 }
 
-                return error("Not found", 404);
+                return error("未找到请求的接口", 404);
         }
     },
 

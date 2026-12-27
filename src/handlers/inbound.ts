@@ -10,12 +10,12 @@ export async function handleInbound(
     });
 
     if (message.to.toLowerCase().startsWith("noreply@")) {
-        message.setReject("This address does not accept incoming mail");
+        message.setReject("此地址不接收入站邮件");
         return;
     }
 
     if (!env.FORWARD_TO) {
-        message.setReject("Inbound email is not configured");
+        message.setReject("尚未配置入站邮件转发地址");
         return;
     }
 
@@ -31,6 +31,6 @@ export async function handleInbound(
             error: err instanceof Error ? err.message : String(err),
         });
 
-        message.setReject("Unable to process email at this time");
+        message.setReject("暂时无法处理此邮件");
     }
 }

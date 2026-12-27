@@ -25,13 +25,13 @@ function nonEmptyString(value: unknown): string | undefined {
 
 export function validateSendEmail(body: unknown): ValidationResult {
     if (typeof body !== "object" || body === null || Array.isArray(body)) {
-        return { ok: false, error: "Request body must be a JSON object" };
+        return { ok: false, error: "请求正文必须是 JSON 对象" };
     }
 
     const { to, subject, text, html, replyTo } = body as Record<string, unknown>;
 
     if (!isEmail(to)) {
-        return { ok: false, error: "A valid to email address is required" };
+        return { ok: false, error: "请提供有效的收件人邮箱地址" };
     }
 
     if (
@@ -39,25 +39,25 @@ export function validateSendEmail(body: unknown): ValidationResult {
         subject.trim().length === 0 ||
         subject.length > MAX_SUBJECT_LENGTH
     ) {
-        return { ok: false, error: "A valid subject is required" };
+        return { ok: false, error: "请提供有效的邮件主题" };
     }
 
     const textBody = nonEmptyString(text);
     const htmlBody = nonEmptyString(html);
 
     if (!textBody && !htmlBody) {
-        return { ok: false, error: "At least one of text or html is required" };
+        return { ok: false, error: "text 和 html 至少需要提供一项" };
     }
 
     if (
         (textBody?.length ?? 0) > MAX_BODY_LENGTH ||
         (htmlBody?.length ?? 0) > MAX_BODY_LENGTH
     ) {
-        return { ok: false, error: "Email body is too large" };
+        return { ok: false, error: "邮件正文过长" };
     }
 
     if (replyTo !== undefined && !isEmail(replyTo)) {
-        return { ok: false, error: "replyTo must be a valid email address" };
+        return { ok: false, error: "replyTo 必须是有效的邮箱地址" };
     }
 
     return {

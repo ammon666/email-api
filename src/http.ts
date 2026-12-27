@@ -30,7 +30,7 @@ export function error(
 }
 
 export function methodNotAllowed(allow: string): Response {
-    return error("Method not allowed", 405, {}, { Allow: allow });
+    return error("不支持此请求方法", 405, {}, { Allow: allow });
 }
 
 export function html(body: string): Response {
