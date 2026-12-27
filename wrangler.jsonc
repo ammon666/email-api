@@ -22,10 +22,12 @@
 
   // Plain Worker variables. The Deploy to Cloudflare flow exposes these for configuration.
   "vars": {
+    // Send and inbound-forwarding settings
     "FROM_EMAIL": "noreply@example.com",
     "FROM_NAME": "示例应用",
-    "WEBHOOK_TO": "",
-    "FORWARD_TO": ""
+    "FORWARD_TO": "",
+    // Webhook settings
+    "WEBHOOK_TO": ""
   },
 
   // Sends from FROM_EMAIL, which must be on a domain onboarded to Email Service.

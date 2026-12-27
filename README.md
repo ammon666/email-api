@@ -44,18 +44,18 @@ yarn install
 yarn dev
 ```
 
-复制 `.dev.vars.example` 为 `.dev.vars`，并替换其中的 `API_KEY` 和 `WEBHOOK_TOKEN`。`FROM_EMAIL`、`FROM_NAME`、`WEBHOOK_TO`、`FORWARD_TO` 是普通变量，示例值在 `wrangler.jsonc` 的 `vars` 中；本地需要时可修改这些值。不要把 `.dev.vars` 提交到代码仓库。
+复制 `.dev.vars.example` 为 `.dev.vars`，并替换其中的 `API_KEY` 和 `WEBHOOK_TOKEN`。`FROM_EMAIL`、`FROM_NAME`、`FORWARD_TO`、`WEBHOOK_TO` 是普通变量，示例值在 `wrangler.jsonc` 的 `vars` 中；本地需要时可修改这些值。不要把 `.dev.vars` 提交到代码仓库。
 
 ## 环境变量
 
-| 名称 | 类型 | 必需性 | 说明 |
-| --- | --- | --- | --- |
-| `API_KEY` | Secret | `/send` 必需 | `/send` 使用的 Bearer 令牌 |
-| `FROM_EMAIL` | 普通变量 | 发送邮件必需 | 发件人地址，必须符合 Email Service 的允许设置 |
-| `FROM_NAME` | 普通变量 | 建议设置 | 发件人显示名称 |
-| `WEBHOOK_TOKEN` | Secret | 使用 Webhook 时必需 | 独立的 Webhook URL 令牌，不要与 `API_KEY` 共用 |
-| `WEBHOOK_TO` | 普通变量 | 可选 | Webhook 邮件收件地址 |
-| `FORWARD_TO` | 普通变量 | 可选 | Email Routing 的已验证入站邮件转发地址 |
+| 类别 | 名称 | 类型 | 必需性 | 说明 |
+| --- | --- | --- | --- | --- |
+| 项目必需 | `API_KEY` | Secret | `/send` 必需 | `/send` 使用的 Bearer 令牌 |
+| Send 相关 | `FROM_EMAIL` | 普通变量 | 发送邮件必需 | 发件地址，必须符合 Email Service 的允许设置 |
+| Send 相关 | `FROM_NAME` | 普通变量 | 建议设置 | 发件人显示名称 |
+| Send 相关 | `FORWARD_TO` | 普通变量 | 可选 | Email Routing 的已验证入站邮件转发地址 |
+| Webhook 相关 | `WEBHOOK_TOKEN` | Secret | 使用 Webhook 时必需 | 独立的 Webhook URL 令牌，不要与 `API_KEY` 共用 |
+| Webhook 相关 | `WEBHOOK_TO` | 普通变量 | 可选 | Webhook 邮件收件地址 |
 
 生成随机令牌：
 
@@ -63,7 +63,7 @@ yarn dev
 openssl rand -hex 32
 ```
 
-Cloudflare 一键部署页面会将 `wrangler.jsonc` 的 `vars` 项作为普通变量供你配置，将 `.dev.vars.example` 中的密钥作为 Secret 供你填写。部署后也可在 Worker 的 **Settings → Variables and Secrets** 中管理：`FROM_EMAIL`、`FROM_NAME`、`WEBHOOK_TO`、`FORWARD_TO` 放在 Variables；只有 `API_KEY`、`WEBHOOK_TOKEN` 放在 Secrets。发件邮箱必须来自已启用 Cloudflare Email Service 的域名。
+Cloudflare 一键部署页面会将 `wrangler.jsonc` 的 `vars` 项作为普通变量供你配置，将 `.dev.vars.example` 中的密钥作为 Secret 供你填写。部署后也可在 Worker 的 **Settings → Variables and Secrets** 中管理：`FROM_EMAIL`、`FROM_NAME`、`FORWARD_TO`、`WEBHOOK_TO` 放在 Variables；只有 `API_KEY`、`WEBHOOK_TOKEN` 放在 Secrets。发件邮箱必须来自已启用 Cloudflare Email Service 的域名。
 
 ## 通用 Webhook 邮件转发
 
