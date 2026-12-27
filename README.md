@@ -13,6 +13,7 @@ Opening the root URL shows interactive API docs. The docs page fills in its base
 | `GET`  | `/`       | —            | API documentation page              |
 | `GET`  | `/health` | —            | Liveness check                      |
 | `POST` | `/send`   | Bearer token | Send a plain text and/or HTML email |
+| `POST` | `/webhook/<token>` | URL token | Receive a generic SMS JSON event and email it to the configured recipient |
 
 Inbound mail is handled by the Worker's `email` handler (see [Inbound forwarding](#inbound-forwarding)).
 
@@ -25,8 +26,9 @@ src/
 ├── index.ts            # Worker entry: routes fetch + email events
 ├── handlers/
 │   ├── send.ts         # POST /send
+│   ├── webhook.ts      # SMS JSON webhook to email
 │   └── inbound.ts      # Email Routing forwarder
-├── auth.ts             # Constant-time bearer token check
+├── auth.ts             # Constant-time token checks
 ├── validation.ts       # Request body validation
 ├── http.ts             # JSON / HTML / CORS response helpers
 ├── docs.html           # Documentation page served at /
@@ -75,6 +77,8 @@ After editing `wrangler.jsonc`, run `yarn cf-typegen` to regenerate types.
 | `FROM_EMAIL` | yes      | Sender address (must be an allowed sender)        |
 | `FROM_NAME`  | yes      | Sender display name                               |
 | `FORWARD_TO` | no       | Verified Email Routing destination for inbound mail |
+| `WEBHOOK_TO` | no       | Email recipient for SMS webhook notifications |
+| `WEBHOOK_TOKEN` | no    | Secret URL token that protects the SMS webhook endpoint |
 
 **Local development:** copy the example file and fill it in. Never commit `.dev.vars`.
 
@@ -88,16 +92,48 @@ cp .dev.vars.example .dev.vars
 yarn wrangler secret put API_KEY
 yarn wrangler secret put FROM_EMAIL
 yarn wrangler secret put FROM_NAME
-yarn wrangler secret put FORWARD_TO   # optional
+yarn wrangler secret put FORWARD_TO   # optional, inbound mail forwarding
+# Optional SMS webhook-to-email endpoint:
+yarn wrangler secret put WEBHOOK_TO
+yarn wrangler secret put WEBHOOK_TOKEN
 ```
 
 The required names are declared under `secrets.required` in `wrangler.jsonc`, so `wrangler dev` warns when one is missing. If `API_KEY` or `FROM_EMAIL` is missing at runtime, `/send` returns `500 Service is not configured` instead of accepting requests.
 
-To generate a strong key:
+To generate strong keys (use a separate token for the webhook):
 
 ```bash
-openssl rand -base64 32
+openssl rand -hex 32
 ```
+
+### SMS push webhook
+
+The webhook lets an SMS platform use a single URL as its push destination. Once deployed, configure `WEBHOOK_TO` as the email address that should receive notifications and set `WEBHOOK_TOKEN` to a randomly generated secret. The URL to enter in the SMS platform is:
+
+```text
+https://<your-worker-host>/webhook/<WEBHOOK_TOKEN>
+```
+
+The webhook accepts `POST` with `Content-Type: application/json` and this generic payload (the platform needs only the URL and JSON POST format):
+
+```json
+{
+  "sender": "发送者号码",
+  "message": "短信内容",
+  "timestamp": "时间戳",
+  "remark": "备注信息"
+}
+```
+
+可用下面的命令模拟平台推送（将域名和 token 替换成部署值）：
+
+```bash
+curl -X POST "https://<your-worker-host>/webhook/<WEBHOOK_TOKEN>" \
+  -H "Content-Type: application/json" \
+  -d '{"sender":"13800138000","message":"验证码 123456","timestamp":"2026-12-27 10:00:00","remark":"登录验证"}'
+```
+
+`sender` and `message` are required; `timestamp` (string or number) and `remark` are optional. The service emails the configured `WEBHOOK_TO` recipient with subject `短信通知：<sender>` and all provided fields in the body. The response is `200` after Email Service accepts the message. The URL token is a bearer secret: use a random value, keep it private, and rotate it if exposed. This endpoint is separate from `/send` and does not reuse `API_KEY`.
 
 ### 4. Develop
 

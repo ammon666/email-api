@@ -1,6 +1,7 @@
 import documentation from "./docs.html";
 import { handleInbound } from "./handlers/inbound";
 import { handleSend } from "./handlers/send";
+import { handleWebhook } from "./handlers/webhook";
 import { error, html, json, methodNotAllowed, preflight } from "./http";
 
 export default {
@@ -29,6 +30,16 @@ export default {
                     : methodNotAllowed("POST");
 
             default:
+                if (pathname.startsWith("/webhook/")) {
+                    return method === "POST"
+                        ? handleWebhook(
+                              request,
+                              env,
+                              pathname.slice("/webhook/".length),
+                          )
+                        : methodNotAllowed("POST");
+                }
+
                 return error("Not found", 404);
         }
     },

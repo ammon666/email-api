@@ -554,6 +554,7 @@
                 <nav class="nav">
                     <a href="#health">Health</a>
                     <a href="#send">Send</a>
+                    <a href="#webhook">Webhook</a>
                     <a
                         href="https://github.com/4msar/email-api"
                         target="_blank"
@@ -599,6 +600,13 @@
                         ><span class="path">/send</span>
                     </div>
                     <p>Send a plain text or HTML email.</p>
+                </a>
+                <a href="#webhook">
+                    <div class="row">
+                        <span class="method post">POST</span
+                        ><span class="path">/webhook/&lt;token&gt;</span>
+                    </div>
+                    <p>Receive SMS JSON pushes and forward them by email.</p>
                 </a>
             </div>
 
@@ -657,6 +665,50 @@ console.log(data);</code></pre>
   <span class="tok-s">"status"</span>: <span class="tok-s">"ok"</span>
 }</code></pre>
                 </div>
+            </section>
+
+            <section class="endpoint" id="webhook">
+                <div class="endpoint-head">
+                    <span class="method post">POST</span>
+                    <h2>/webhook/&lt;token&gt;</h2>
+                    <span class="auth-tag">Secret URL</span>
+                </div>
+                <p>
+                    Paste this URL into your SMS platform's push/webhook setting.
+                    Configure <code>WEBHOOK_TO</code> and a separate random
+                    <code>WEBHOOK_TOKEN</code> on the Worker first. The token is
+                    part of the URL, so keep the URL private.
+                </p>
+
+                <h3>URL</h3>
+                <div class="code">
+                    <div class="code-bar">
+                        <span class="code-title"
+                            >Replace the placeholder with your WEBHOOK_TOKEN</span
+                        >
+                        <button class="copy" type="button">Copy</button>
+                    </div>
+                    <pre><code>{{BASE_URL}}/webhook/YOUR_WEBHOOK_TOKEN</code></pre>
+                </div>
+
+                <h3>POST JSON body</h3>
+                <div class="code">
+                    <div class="code-bar">
+                        <span class="code-title">application/json</span>
+                        <button class="copy" type="button">Copy</button>
+                    </div>
+                    <pre><code>{
+  <span class="tok-s">"sender"</span>: <span class="tok-s">"发送者号码"</span>,
+  <span class="tok-s">"message"</span>: <span class="tok-s">"短信内容"</span>,
+  <span class="tok-s">"timestamp"</span>: <span class="tok-s">"时间戳"</span>,
+  <span class="tok-s">"remark"</span>: <span class="tok-s">"备注信息"</span>
+}</code></pre>
+                </div>
+                <p>
+                    <code>sender</code> and <code>message</code> are required;
+                    <code>timestamp</code> and <code>remark</code> are optional.
+                    The service sends them to <code>WEBHOOK_TO</code> as an email.
+                </p>
             </section>
 
             <section class="endpoint" id="send">

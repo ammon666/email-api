@@ -2,4 +2,6 @@
 // Optional values that wrangler can't infer are declared here.
 interface Env {
     FORWARD_TO?: string;
+    WEBHOOK_TO?: string;
+    WEBHOOK_TOKEN?: string;
 }
