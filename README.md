@@ -44,7 +44,7 @@ yarn install
 yarn dev
 ```
 
-复制 `.dev.vars.example` 为 `.dev.vars`，再填写本地开发值。不要把 `.dev.vars` 提交到代码仓库。
+复制 `.dev.vars.example` 为 `.dev.vars`，并在其中将 `WEBHOOK_TO` 设置为你要接收通知的邮箱，例如 `WEBHOOK_TO=your-email@example.com`。生产环境请在 Cloudflare 控制台进入对应 Worker 的 **Settings → Variables and Secrets → Variables**，添加 `WEBHOOK_TO` 并填写收件邮箱；它是普通环境变量，不需要作为 secret 保存。不要把 `.dev.vars` 提交到代码仓库。
 
 ## 环境变量
 
@@ -54,7 +54,7 @@ yarn dev
 | `FROM_EMAIL` | 发送邮件必需 | 发件人地址，必须符合 Email Service 的允许设置 |
 | `FROM_NAME` | 建议设置 | 发件人显示名称 |
 | `WEBHOOK_TOKEN` | 使用 Webhook 时必需 | 独立的 Webhook URL 令牌，不要与 `API_KEY` 共用 |
-| `WEBHOOK_TO` | 可选 | Webhook 邮件收件地址；未设置或为空时默认发送到 `yamengyuan@qq.com` |
+| `WEBHOOK_TO` | 可选 | Webhook 邮件收件地址；填写你要接收通知的邮箱 |
 | `FORWARD_TO` | 可选 | Email Routing 的已验证入站邮件转发地址 |
 
 生成随机令牌：
@@ -63,7 +63,7 @@ yarn dev
 openssl rand -hex 32
 ```
 
-生产环境请在 Cloudflare Worker 设置中配置所需变量和密钥。`WEBHOOK_TOKEN` 应作为 secret 保存；`WEBHOOK_TO` 是普通邮箱配置项，可按需覆盖默认地址。
+生产环境请在 Cloudflare Worker 设置中配置所需变量和密钥。`WEBHOOK_TOKEN` 应作为 secret 保存；`WEBHOOK_TO` 是普通环境变量，用于指定 Webhook 通知的收件邮箱。
 
 ## 通用 Webhook 邮件转发
 
@@ -93,7 +93,7 @@ curl -X POST 'https://<你的 Worker 域名>/webhook/<WEBHOOK_TOKEN>' \
   --data-binary '服务已完成处理。任务编号：A-1024'
 ```
 
-邮件主题固定为“Webhook 通知”，正文包含请求类型和消息内容。收件地址来自 `WEBHOOK_TO`（默认 `yamengyuan@qq.com`），不会从请求正文中读取；发送方也不能修改发件人或邮件头。令牌是 URL 中的 Bearer 凭据，请勿公开或写入日志；若泄露，请立即更换 `WEBHOOK_TOKEN`。
+邮件主题固定为“Webhook 通知”，正文包含请求类型和消息内容。收件地址通过环境变量 `WEBHOOK_TO` 配置，不会从请求正文中读取；发送方也不能修改发件人或邮件头。令牌是 URL 中的 Bearer 凭据，请勿公开或写入日志；若泄露，请立即更换 `WEBHOOK_TOKEN`。
 
 ## 发送邮件 API
 
