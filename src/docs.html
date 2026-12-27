@@ -39,7 +39,13 @@
             pre { overflow:auto; padding:16px; background:var(--code); color:#f2f3f5; border-radius:12px; font-size:13px; line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; }
             .code-row { position:relative; margin:12px 0; }
             .code-row pre { margin:0; padding-top:48px; }
-            .copy { position:absolute; top:8px; right:8px; z-index:1; white-space:nowrap; margin:0; background:#fff; color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:6px 10px; cursor:pointer; }
+            .copy { position:absolute; top:8px; right:8px; z-index:1; white-space:nowrap; margin:0; background:#fff; color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:6px 10px; cursor:pointer; opacity:1; transition:opacity .16s ease; }
+            .copy:focus-visible { outline:3px solid #f6b27e; outline-offset:2px; }
+            @media (hover:hover) and (pointer:fine) {
+                .copy { opacity:0; pointer-events:none; }
+                .code-row:hover .copy, .code-row:focus-within .copy { opacity:1; pointer-events:auto; }
+            }
+            @media (prefers-reduced-motion:reduce) { .copy { transition:none; } }
             table { border-collapse:collapse; width:100%; margin:12px 0; }
             th,td { border-bottom:1px solid var(--line); padding:9px 8px; text-align:left; vertical-align:top; }
             th { color:var(--muted); font-size:14px; }
@@ -225,9 +231,14 @@
                 button.className = "copy";
                 button.type = "button";
                 button.textContent = "复制示例";
+                button.setAttribute("aria-live", "polite");
                 button.addEventListener("click", async () => {
-                    await navigator.clipboard.writeText(block.innerText);
-                    button.textContent = "已复制";
+                    try {
+                        await navigator.clipboard.writeText(block.innerText);
+                        button.textContent = "已复制";
+                    } catch {
+                        button.textContent = "复制失败";
+                    }
                     setTimeout(() => (button.textContent = "复制示例"), 1200);
                 });
                 const row = document.createElement("div");
