@@ -4,7 +4,6 @@ import { error, json } from "../http";
 
 const MAX_BODY_BYTES = 32 * 1024;
 const MAX_CONTENT_TYPE_LENGTH = 200;
-const DEFAULT_WEBHOOK_TO = "yamengyuan@qq.com";
 
 interface ReadBodyResult {
     ok: true;
@@ -99,6 +98,14 @@ export async function handleWebhook(
         return error("Webhook 授权失败", 401);
     }
 
+    const recipient = env.WEBHOOK_TO?.trim();
+    if (!recipient) {
+        return error(
+            "Webhook 收件地址未配置，请在 Cloudflare Variables 中设置 WEBHOOK_TO",
+            503,
+        );
+    }
+
     const mediaType = parseMediaType(request.headers.get("content-type"));
     if (mediaType === null) {
         return error("Content-Type 格式无效", 415);
@@ -131,8 +138,6 @@ export async function handleWebhook(
         formatted.content,
         "----- 消息正文结束 -----",
     ].join("\n");
-    const recipient = env.WEBHOOK_TO?.trim() || DEFAULT_WEBHOOK_TO;
-
     try {
         const sent = await sendConfiguredEmail(env, {
             to: recipient,

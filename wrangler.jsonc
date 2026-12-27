@@ -29,7 +29,7 @@
     "FROM_EMAIL": "noreply@example.com",
     "FROM_NAME": "示例应用",
     "FORWARD_TO": "",
-    // Webhook settings
+    // Required Webhook recipient. Keep blank in the template, and set the actual address in Cloudflare.
     "WEBHOOK_TO": ""
   },
 

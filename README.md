@@ -44,7 +44,7 @@ yarn install
 yarn dev
 ```
 
-复制 `.dev.vars.example` 为 `.dev.vars`，并替换其中的 `API_KEY` 和 `WEBHOOK_TOKEN`。`FROM_EMAIL`、`FROM_NAME`、`FORWARD_TO`、`WEBHOOK_TO` 是普通变量，示例值在 `wrangler.jsonc` 的 `vars` 中；本地需要时可修改这些值。不要把 `.dev.vars` 提交到代码仓库。
+复制 `.dev.vars.example` 为 `.dev.vars`，并替换其中的 `API_KEY` 和 `WEBHOOK_TOKEN`。`FROM_EMAIL`、`FROM_NAME`、`FORWARD_TO`、`WEBHOOK_TO` 是普通变量，示例值在 `wrangler.jsonc` 的 `vars` 中；本地需要时可修改这些值。Webhook 功能要求设置非空的 `WEBHOOK_TO`。不要把 `.dev.vars` 提交到代码仓库。
 
 ## 环境变量
 
@@ -55,7 +55,7 @@ yarn dev
 | Send 相关 | `FROM_NAME` | 普通变量 | 建议设置 | 发件人显示名称 |
 | Send 相关 | `FORWARD_TO` | 普通变量 | 可选 | Email Routing 的已验证入站邮件转发地址 |
 | Webhook 相关 | `WEBHOOK_TOKEN` | Secret | 使用 Webhook 时必需 | 独立的 Webhook URL 令牌，不要与 `API_KEY` 共用 |
-| Webhook 相关 | `WEBHOOK_TO` | 普通变量 | 可选 | Webhook 邮件收件地址 |
+| Webhook 相关 | `WEBHOOK_TO` | 普通变量 | 使用 Webhook 时必需 | 必须由 Cloudflare Variables 配置的收件地址；缺失或空白时请求返回 503，不会使用默认邮箱 |
 
 生成随机令牌：
 
@@ -65,7 +65,7 @@ openssl rand -hex 32
 
 Cloudflare 一键部署（Wrangler）时，会把 `wrangler.jsonc` 的 `vars` 普通变量和 `.dev.vars.example` 中的 Secret 展示为配置项，首次部署时填写的值会带入 Worker。部署后可在 Worker 的 **Settings → Variables and Secrets** 管理：`FROM_EMAIL`、`FROM_NAME`、`FORWARD_TO`、`WEBHOOK_TO` 放在 Variables；只有 `API_KEY`、`WEBHOOK_TOKEN` 放在 Secrets。发件邮箱必须来自已启用 Cloudflare Email Service 的域名。
 
-后续代码部署以 Cloudflare 中保存的值为准：`wrangler.jsonc` 已启用 `keep_vars: true`，Wrangler 部署会保留 Dashboard 中配置的普通变量；Worker Secrets 也不会因普通部署而删除（除非显式执行删除操作）。因此，已有环境不要为了更新值去改仓库里的示例值，应在 Dashboard 修改真实值。
+首次一键部署时请在变量表单填写 `WEBHOOK_TO`；仓库模板中该项留空，不提供默认收件地址。运行 Webhook 时如果 `WEBHOOK_TO` 未设置或只有空白字符，会返回 HTTP 503 配置错误，不发送邮件。后续代码部署以 Cloudflare 中保存的值为准：`wrangler.jsonc` 已启用 `keep_vars: true`，Wrangler 部署会保留 Dashboard 中配置的普通变量；Worker Secrets 也不会因普通部署而删除（除非显式执行删除操作）。因此，已有环境不要为了更新值去改仓库里的示例值，应在 Dashboard 修改真实值。
 
 如果后续代码新增了必需的普通变量，请在 `wrangler.jsonc` 的 `vars` 声明它，并为已有 Worker 在 Dashboard 添加并设置该变量；如果新增必需 Secret，除了更新 `.dev.vars.example` 和 `secrets.required`，还要在已有 Worker 的 Dashboard 添加 Secret。`secrets.required` 只检查 Secret 是否已存在，不会自动创建；缺少时部署会报错，不会用空值覆盖旧配置。
 
